@@ -1,0 +1,233 @@
+"""Exercise the offline UI with a simulated Swift bridge and deterministic replies.
+
+The MicroPython worker and the HTML games run for real. Native WebKit window
+permissions and model quality need separate checks in the built Mac app.
+"""
+
+import os
+import unittest
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+
+HOME = Path(__file__).resolve().parents[1] / "Resources" / "web" / "index.html"
+CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+BRIDGE = """
+window.sent = []
+window.webkit = {messageHandlers: {saryu: {
+    postMessage(message) { window.sent.push(structuredClone(message)) }
+}}}
+"""
+
+
+class SaryuUI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        driver = sync_playwright().start()
+        cls.addClassCleanup(driver.stop)
+        binary = os.getenv("SARYU_CHROME") or (str(CHROME) if CHROME.is_file() else None)
+        cls.browser = driver.chromium.launch(headless=True, executable_path=binary)
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.page = self.browser.new_page(offline=True, reduced_motion="reduce")
+        self.addCleanup(self.page.close)
+        self.page.set_default_timeout(5000)
+        self.errors = []
+        self.page.on("pageerror", lambda err: self.errors.append(str(err)))
+        self.page.add_init_script(BRIDGE)
+        self.page.goto(HOME.as_uri())
+        self.page.evaluate("receive('ready')")
+
+    def tearDown(self):
+        self.assertEqual(self.errors, [])
+
+    def events(self, action="ask"):
+        return self.page.evaluate("action => sent.filter(e => e.action === action)", action)
+
+    def answer(self, text, status=0):
+        self.page.evaluate(
+            "([text, status]) => { receive('token', text); receive('end', status) }",
+            [text, status],
+        )
+
+    def ask(self, prompt, mode):
+        before = len(self.events())
+        self.page.fill("#question", prompt)
+        self.page.press("#question", "Enter")
+        requests = self.events()
+        self.assertEqual(len(requests), before + 1)
+        self.assertEqual(requests[-1]["mode"], mode)
+        self.assertEqual(requests[-1]["messages"][-1]["text"], prompt)
+        return requests[-1]
+
+    def test_startup_and_drafts_never_submit(self):
+        page = self.page
+        page.clock.install()
+        page.reload()
+        self.assertEqual(self.events("start"), [{"action": "start"}])
+        page.evaluate("receive('state', {chats: []})")
+        page.fill("#question", "Typed while loading")
+        page.press("#question", "Enter")
+        page.evaluate("receive('ready')")
+        page.clock.fast_forward(10000)
+        expect(page.locator("#question")).to_have_value("Typed while loading")
+        page.fill("#question", "")
+        page.evaluate("receive('token', 'Late reply'); receive('end', 0)")
+        page.press("#question", "Enter")
+        page.fill("#question", "   ")
+        page.press("#question", "Enter")
+        expect(page.locator("#send")).to_be_disabled()
+        page.locator("#examples").get_by_text("Quiz me", exact=True).click()
+        quiz = page.input_value("#question")
+        self.assertTrue(quiz.startswith("Quiz me"))
+        page.evaluate("document.getElementById('send').click()")
+        page.click("#codeTab")
+        expect(page.locator("#question")).to_have_value("")
+        page.fill("#question", "An unsent program")
+        page.click("#studyTab")
+        expect(page.locator("#question")).to_have_value(quiz)
+        page.press("#question", "Shift+Enter")
+        page.click("#codeTab")
+        expect(page.locator("#question")).to_have_value("An unsent program")
+        self.assertEqual(self.events(), [])
+        expect(page.locator("#messages")).to_be_empty()
+
+    def test_interrupted_chat_only_resumes_on_retry(self):
+        page = self.page
+        prompt = "What's an isotope?"
+        chat = {
+            "mode": "Study",
+            "messages": [
+                {"role": "user", "text": prompt},
+                {"role": "assistant", "mode": "Study", "text": ""},
+            ],
+        }
+        page.evaluate("chat => receive('state', {chats: [chat]})", chat)
+        page.click("#toggle")
+        page.locator(".chat button").first.click()
+        expect(page.locator(".note")).to_contain_text("interrupted")
+        self.assertEqual(self.events(), [])
+        page.click(".retry")
+        self.assertEqual(len(self.events()), 1)
+        self.assertEqual(self.events()[0]["messages"][-1]["text"], prompt)
+
+    def test_study_quiz_hint_and_return_to_study(self):
+        page = self.page
+        self.ask("Explain the solar system.", "Study")
+        self.answer("The planets orbit the Sun.")
+        page.click("#quiz")
+        self.assertEqual(len(self.events()), 1)
+        page.click("#send")
+        self.assertEqual(self.events()[-1]["mode"], "Quiz")
+        self.answer("Which planet is the largest?")
+        page.click("#hint")
+        self.assertEqual(len(self.events()), 2)
+        page.click("#send")
+        self.assertEqual(self.events()[-1]["mode"], "Hints")
+        self.answer("It has a Great Red Spot.")
+        request = self.ask("Jupiter", "Quiz")
+        self.assertEqual(request["messages"][-1]["previousMode"], "Quiz")
+        self.answer("Correct. Which planet is smallest?")
+        page.click("#quizEnd")
+        self.ask("Solve x + 5 = 7.", "Study")
+        self.answer("Subtract five. $x=2$")
+        expect(page.locator(".katex")).to_have_count(1)
+
+    def test_stop_retry_and_delete_history(self):
+        page = self.page
+        first = self.ask("What is gravity?", "Study")
+        page.press("#question", "Enter")
+        page.keyboard.press("Escape")
+        self.assertEqual(len(self.events()), 1)
+        self.assertEqual(len(self.events("stop")), 1)
+        self.answer("Gravity", status=1)
+        page.click(".retry")
+        self.assertEqual(self.events(), [first, first])
+        self.answer("Gravity pulls objects together.")
+        page.click("#new")
+        page.click("#toggle")
+        page.fill("#filter", "gravity")
+        page.locator(".chat button").first.click()
+        expect(page.locator(".assistant")).to_have_count(1)
+        expect(page.locator(".assistant")).to_contain_text("Gravity pulls")
+        page.click("#settings")
+        page.select_option("#level", "High school")
+        self.assertEqual(self.events("save")[-1]["data"]["level"], "High school")
+        page.click("#clear")
+        page.click("#remove")
+        self.assertEqual(self.events("save")[-1]["data"]["chats"], [])
+        self.assertEqual(len(self.events()), 2)
+
+    def test_python_input_stop_and_generated_code(self):
+        page = self.page
+        page.click("#codeTab")
+        page.click("#openEditor")
+        page.fill("#source", "print(int(input()) + int(input()))")
+        page.fill("#input", "8\n13")
+        page.click("#doRun")
+        expect(page.locator("#result")).to_have_text("21")
+        page.fill("#source", "while True:\n    pass")
+        page.click("#doRun")
+        page.click("#doRun")
+        expect(page.locator("#result")).to_have_text("Stopped.")
+        page.click("#lab .close")
+        self.assertEqual(self.events(), [])
+        self.ask("Write Python to print 6 times 7.", "Code")
+        self.answer("```python\nprint(6 * 7)\n```")
+        page.click(".launch")
+        expect(page.locator("#result")).to_have_text("42")
+        page.click("#lab .close")
+        page.click("#openEditor")
+        expect(page.locator("#source")).to_have_value("while True:\n    pass")
+
+    def preview(self):
+        """Open trusted test fixtures in an isolated frame without the chat bridge."""
+        game = self.browser.new_page(offline=True, reduced_motion="reduce")
+        self.addCleanup(game.close)
+        game.set_default_timeout(5000)
+        game.on("pageerror", lambda err: self.errors.append(str(err)))
+        game.goto('data:text/html,<iframe width="440" height="250" sandbox="allow-scripts"></iframe>')
+        game.locator("iframe").evaluate(
+            "(frame, html) => frame.srcdoc = html", self.events("preview")[-1]["html"]
+        )
+        return game.frame_locator("iframe")
+
+    def test_starter_game_and_editor_preview(self):
+        page = self.page
+        page.click("#codeTab")
+        page.get_by_text("Try Star Catch", exact=True).click()
+        game = self.preview()
+        game.locator("#star").click()
+        expect(game.locator("#points")).to_have_text("1")
+        game.locator("#reset").click()
+        expect(game.locator("#points")).to_have_text("0")
+        page.click("#openEditor")
+        page.select_option("#language", "html")
+        page.fill("#source", "<h1>My game</h1>")
+        page.click("#doRun")
+        self.assertEqual(self.events("preview")[-1]["html"], "<h1>My game</h1>")
+        self.assertEqual(self.events(), [])
+
+    def test_game_reply_waits_for_preview_and_combines_code_blocks(self):
+        page = self.page
+        page.click("#codeTab")
+        self.ask("Build a clicker game.", "Game")
+        self.answer(
+            '```html\n<button id="points">0</button>\n```\n'
+            "```css\nbutton { color: blue }\n```\n"
+            "```js\nconst b = document.querySelector('button');\n"
+            "b.onclick = () => b.textContent = Number(b.textContent) + 1;\n```"
+        )
+        self.assertEqual(self.events("preview"), [])
+        page.click(".launch")
+        button = self.preview().get_by_role("button")
+        expect(button).to_have_css("color", "rgb(0, 0, 255)")
+        button.click()
+        expect(button).to_have_text("1")
+        self.ask("Move the button each time.", "Game")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

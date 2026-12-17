@@ -1,0 +1,10 @@
+Saryu AI
+Base model: Apache License 2.0 (see model-apache-2.0.txt).
+Quantization: Unsloth, Q4_K_M. Hugging Face model ID 69a2f5f8ef408247323ee8f4.
+Source revision: f6d5376be1edb4d416d56da11e5397a961aca8ae
+Original SHA-256 aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+Modified for Saryu AI on 2026-12-17. The name, description, custom system prompt,
+license metadata and chat template have been set for this app. Tensors are unchanged.
+Inference: llama.cpp b13413, https://github.com/ggml-org/llama.cpp
+Interface: Fraunces, KaTeX, markdown-it and highlight.js. Licenses in this folder.
+Python editor: MicroPython WebAssembly PyScript variant 1.29.0-6, MIT license. Bundled for offline execution with an embedded WebAssembly loader.

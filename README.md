@@ -1,2 +1,53 @@
-# saryu-ai
-An offline study and coding assistant for Apple silicon Macs. Learn with hints and quizzes, run Python, and preview HTML games 
+<p align="center"><img src="Resources/web/saryu.png" width="84" height="84" alt="Saryu AI waterfall"></p>
+
+<h1 align="center">Saryu AI</h1>
+<p align="center">An offline study and coding assistant for Apple silicon Macs.</p>
+
+Learn with hints and quizzes, run Python, and preview HTML games. Saryu waits for you to send a message. Pick a suggestion to edit it first, or go straight to the editor and try a program.
+
+![The Saryu study screen with one prompt box, Study and Code tabs, and four study shortcuts](docs/saryu.png)
+
+## Build and open the Mac app
+
+Use an Apple silicon Mac with about 6 GB of free disk space, Python 3.9 or later, and current Xcode developer tools. The first build needs internet access. After that, you can use the app offline without an account or API key.
+
+1. Open Terminal. If you don't have the developer tools yet, run `xcode-select --install` and finish the installation.
+2. Clone the project and build the app.
+
+   ```sh
+   git clone https://github.com/sarthakkesherwani/saryu-ai.git
+   cd saryu-ai
+   ./scripts/build.sh
+   open "dist/Saryu AI.app"
+   ```
+
+3. To keep Saryu in Applications, quit it and drag **Saryu AI.app** from `dist` to **Applications** in Finder.
+
+The build verifies the model and inference source downloads, compiles the native app and signs it locally. The largest download is about 1.3 GB. The app bundle and weights stay out of Git. See the [build guide](docs/development.md) for troubleshooting, updates and tests.
+
+## Try it
+
+| What you want to do | Where to start |
+| --- | --- |
+| Understand a topic | In **Study**, ask “Why does the moon look different each night?” |
+| Get unstuck | Type “Give me one hint for solving 5x − 4 = 21.” |
+| Practise | Ask “Quiz me on photosynthesis.” Send one answer at a time. Use **End quiz** when you're done. |
+| Write Python | Choose **Code → Open editor → Python**. Run the example or paste in your own program. |
+| Play a game | Choose **Code → Try Star Catch**. Click the star to start a 20-second round. |
+| Build a game | In **Code**, ask for a small HTML game with a score and a restart button. Review the code and choose **Preview**. |
+
+[Read the user guide](docs/guide.md) for shortcuts, saving files, customising the app and managing chat history.
+
+## How it works
+
+Saryu runs a compact, pretrained 2B language model on your Mac through llama.cpp and Metal. The build adapts the model metadata, instructions and chat template. The original weights are unchanged. The model can make mistakes and has no live web access. Check important answers and review generated code before running it.
+
+The Python editor uses MicroPython in a worker. Self-contained HTML games run in a separate WebKit preview. [Development notes](docs/development.md) cover the architecture, model provenance, bundled libraries and limitations.
+
+## Privacy
+
+Chats, editor drafts and preferences are stored locally in `~/Library/Application Support/Saryu AI/chats.json`. This is a plain-text file. Avoid entering passwords or other secrets. **Settings → Delete all chats** clears conversation history and keeps your preferences and editor drafts.
+
+## Credits and licenses
+
+The [third-party notices](Resources/licenses/NOTICE.txt) identify the base model revision, quantization and bundled dependencies. Their license texts are in [Resources/licenses](Resources/licenses/). No project-wide license has been selected for the original Saryu AI code or artwork.

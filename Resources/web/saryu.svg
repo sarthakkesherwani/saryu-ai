@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+  <title>Saryu AI</title>
+  <defs>
+    <radialGradient id="sky" cx=".72" cy=".12" r=".86">
+      <stop stop-color="#56deff"/>
+      <stop offset=".57" stop-color="#147ff8"/>
+      <stop offset="1" stop-color="#113cca"/>
+    </radialGradient>
+    <linearGradient id="water" x1=".2" y1=".2" x2=".68" y2=".89">
+      <stop stop-color="#fff"/>
+      <stop offset=".58" stop-color="#d2f8ff"/>
+      <stop offset="1" stop-color="#60ddff"/>
+    </linearGradient>
+    <linearGradient id="pool" x1=".6" y1="0" x2=".4" y2="1">
+      <stop stop-color="#41efff"/>
+      <stop offset="1" stop-color="#1368ff"/>
+    </linearGradient>
+    <clipPath id="orb"><circle cx="64" cy="64" r="59"/></clipPath>
+  </defs>
+  <g clip-path="url(#orb)">
+    <path fill="url(#sky)" d="M0 0h128v128H0z"/>
+    <path fill="url(#pool)" d="M13 47C45 43 55 56 58 73 64 105 92 91 128 76V128H0V115C22 115 45 113 45 89 45 69 45 49 13 47Z"/>
+    <path fill="url(#water)" d="M0 33C30 37 37 24 58 33 85 45 64 103 129 73v8C94 98 62 108 56 76 52 53 53 42 25 44L0 46Z"/>
+    <path fill="#fff" d="M0 33C30 37 37 24 58 33 85 45 64 103 129 73v3C98 91 74 95 68 65 63 37 56 34 28 38L0 41Z"/>
+    <path fill="#7aeaff" d="M5 52C32 47 42 53 44 73 45 86 49 98 66 103 44 102 38 87 36 74 34 59 30 51 5 52Z"/>
+  </g>
+</svg>

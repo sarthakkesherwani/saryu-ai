@@ -1,0 +1,5 @@
+Saryu AI artwork
+
+The blue waterfall mark is drawn in Resources/web/saryu.svg. The raster
+master supplies the macOS icon. The optional dawn and night backgrounds
+are AI-generated illustrations of a river in the Himalayan foothills.

@@ -1,0 +1,27 @@
+# Local builds and downloaded weights
+.build/
+dist/
+*.app/
+*.gguf
+*.gguf.*
+*.o
+*.a
+*.dSYM/
+*.log
+# Local state, settings and credentials
+.DS_Store
+*.xcuserstate
+xcuserdata/
+.idea/
+.vscode/
+.env
+.env.*
+*.key
+*.pem
+*.p12
+chats.json
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+test-results/

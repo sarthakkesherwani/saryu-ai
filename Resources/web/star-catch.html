@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Catch</title>
+<style>
+body{
+  margin:0; height:100vh; overflow:hidden; text-align:center;
+  color:white; font:600 17px system-ui; font-variant-numeric:tabular-nums;
+  background:linear-gradient(#1b164a,#51449e 55%,#b6a4ff 85%,#6756c7 85%,#2f277a)
+}
+body::before{
+  content:""; position:absolute; inset:0 0 15%; opacity:.54;
+  background:radial-gradient(#fff 1px,transparent 1.6px) 0 0/153px 93px,
+             radial-gradient(#ded1ff 1px,transparent 2px) 25px 38px/111px 137px
+}
+header{
+  position:relative; z-index:1; display:flex; align-items:center;
+  justify-content:space-between; padding:16px 5%
+}
+button{
+  cursor:pointer; border:0; border-radius:24px; background:#eeeaff;
+  color:#31275e; font:inherit; padding:9px 17px; touch-action:manipulation
+}
+button:focus-visible{outline:3px solid white; outline-offset:3px}
+section{position:absolute; inset:20% 0 auto}
+h1{font-size:clamp(32px,7vw,60px); margin:0 0 6px; letter-spacing:-2px}
+#star{
+  position:absolute; left:50%; top:55%; width:76px; height:76px;
+  background:none; padding:0; font:68px/1 serif; color:#ffe478;
+  text-shadow:0 4px #ef912d,0 0 32px #ffdc65; translate:-50% -50%
+}
+@media (max-height:340px){
+  section{top:25%}
+  h1{font-size:27px}
+  #star{top:65%;width:60px;height:60px;font-size:50px}
+}
+@media (prefers-reduced-motion:no-preference){
+  #star{animation:float 1.3s ease-in-out infinite alternate}
+  @keyframes float{to{transform:translate(7px,-12px) rotate(13deg)}}
+}
+svg{position:absolute; left:50%; top:85%; width:130px; translate:-50% -69%}
+</style>
+<header>
+  <span>Score <b id="points">0</b></span>
+  <span id="clock">20s</span>
+  <button id="reset">Restart</button>
+</header>
+<svg viewBox="0 0 140 90" aria-hidden="true">
+  <ellipse cx="70" cy="70" rx="64" ry="5" fill="#b5aaff"/>
+  <path d="M20 32L75 3 120 32Z" fill="#5748bd"/>
+  <path d="M30 53L75 3 101 53Z" fill="#faf6ff"/>
+  <path d="M6 21L45 64H98Z" fill="#d2c6ff"/>
+  <path d="M133 21L98 64H45Z" fill="#8372ed"/>
+</svg>
+<section id="intro" role="status">
+  <h1 id="title">Star Catch</h1>
+  <span id="tip">Tap the star to start!</span>
+</section>
+<button id="star" aria-label="Catch star">★</button>
+<script>
+const $ = id => document.getElementById(id)
+const star = $('star')
+let score = 0
+let end = 0
+
+// The first catch starts a 20-second round.
+star.onclick = () => {
+  if (!end) end = Date.now() + 20000
+  if (Date.now() >= end) return
+  $('intro').hidden = true
+  $('points').textContent = ++score
+  star.style.left = 15 + Math.random() * 70 + '%'
+  const top = Math.max(0.38 * innerHeight, document.querySelector('header').offsetHeight + 46)
+  star.style.top = top + Math.random() * Math.max(0, 0.72 * innerHeight - top) + 'px'
+}
+
+function tick() {
+  if (!end || star.hidden) return
+  let seconds = Math.ceil((end - Date.now()) / 1000)
+  $('clock').textContent = Math.max(seconds, 0) + 's'
+  if (seconds <= 0) {
+    star.hidden = true
+    $('title').textContent = 'Time’s up!'
+    $('tip').textContent = 'Final score · ' + score
+    $('intro').hidden = false
+    $('reset').focus()
+  }
+}
+
+setInterval(tick, 100)
+$('reset').onclick = () => {
+  score = end = 0
+  $('points').textContent = '0'
+  $('clock').textContent = '20s'
+  $('title').textContent = 'Star Catch'
+  $('tip').textContent = 'Tap the star to start!'
+  $('intro').hidden = star.hidden = false
+  star.removeAttribute('style')
+  star.focus()
+}
+</script>
+</html>

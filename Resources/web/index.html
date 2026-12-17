@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Saryu AI</title>
+    <link rel="stylesheet" href="lib/katex.min.css" />
+    <link rel="stylesheet" href="lib/github-dark.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="lib/markdown-it.min.js"></script>
+    <script defer src="lib/katex.min.js"></script>
+    <script defer src="lib/highlight.min.js"></script>
+    <script defer src="python.js"></script>
+    <script defer src="starter.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div id="scenery" aria-hidden="true"></div>
+    <header>
+      <div class="headerTools">
+        <button
+          data-icon="panel"
+          id="toggle"
+          title="Chat history (⌘⇧H)"
+          aria-label="Chat history"
+          aria-expanded="false"
+        ></button>
+        <button data-icon="new" id="new" title="New chat (⌘N)" aria-label="New chat"></button>
+      </div>
+      <div id="brand"><img src="saryu.svg" alt="" />Saryu AI</div>
+      <div class="headerTools right">
+        <div id="status" role="status" title="Offline on your Mac">Starting…</div>
+        <button id="theme" aria-label="Use night theme" title="Use night theme"></button>
+        <button id="settings" data-icon="gear" title="Settings" aria-label="Settings"></button>
+      </div>
+    </header>
+    <div id="page">
+      <aside hidden>
+        <div class="row">
+          <h3>Chat history</h3>
+          <button id="hideHistory" data-icon="x" aria-label="Close chat history"></button>
+        </div>
+        <label id="findChat" data-icon="search"
+          ><input
+            type="search"
+            id="filter"
+            placeholder="Search chats"
+            aria-label="Search chats"
+            autocomplete="off"
+        /></label>
+        <div id="history"></div>
+        <div class="small" data-icon="lock">Saved on this Mac</div>
+      </aside>
+      <main class="empty">
+        <div id="welcome">
+          <img src="saryu.svg" alt="" />
+          <h1>Hi, I’m Saryu.</h1>
+        </div>
+        <section id="thread" aria-label="Conversation">
+          <div class="wrap" id="messages"></div>
+        </section>
+        <div id="bottom" class="wrap">
+          <form id="composer">
+            <textarea
+              id="question"
+              aria-label="Message Saryu AI"
+              placeholder="Ask a question, request a hint or start a quiz…"
+              autocapitalize="off"
+              autocorrect="off"
+              rows="1"
+              maxlength="10000"
+              autofocus
+            ></textarea>
+            <div class="tools">
+              <div class="toolbar">
+                <nav aria-label="Workspaces">
+                  <button type="button" id="studyTab" data-icon="book" aria-pressed="true">
+                    Study</button
+                  ><button type="button" id="codeTab" data-icon="code" aria-pressed="false">
+                    Code
+                  </button>
+                </nav>
+                <button type="button" id="quizEnd" hidden data-icon="x">End quiz</button>
+                <button type="button" id="hint" hidden data-icon="bulb">Get a hint</button>
+                <button type="button" id="quiz" hidden data-icon="quiz">Quiz me</button>
+                <button type="button" id="openEditor" hidden data-icon="code">Open editor</button>
+              </div>
+              <button id="send" type="button" title="Send" aria-label="Send" disabled></button>
+            </div>
+          </form>
+          <div id="examples"></div>
+        </div>
+        <footer>Saryu AI can make mistakes. Check important answers.</footer>
+      </main>
+    </div>
+    <dialog id="lab">
+      <div class="row labhead">
+        <h2>Code editor</h2>
+        <select id="language" aria-label="Editor language">
+          <option value="python">Python</option>
+          <option value="html">HTML game / page</option>
+        </select>
+        <button id="saveFile" data-icon="save" title="Save file">Save</button
+        ><button id="doRun" class="primary"></button>
+        <button class="close" data-icon="x" aria-label="Close editor"></button>
+      </div>
+      <div id="labmain">
+        <div id="editArea">
+          <pre id="gutter" aria-hidden="true"></pre>
+          <div id="codePane">
+            <pre id="colored" aria-hidden="true"></pre>
+            <textarea
+              id="source"
+              aria-label="Source code"
+              wrap="off"
+              placeholder="Write or paste code here…"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+            ></textarea>
+          </div>
+        </div>
+        <div id="pythonIO">
+          <div>
+            <label for="input">Input</label
+            ><textarea
+              id="input"
+              aria-label="Program input"
+              placeholder="One answer per line for input()"
+              spellcheck="false"
+            ></textarea>
+          </div>
+          <div>
+            <label for="result">Output</label>
+            <pre id="result" role="status">Click Run to test your code.</pre>
+          </div>
+        </div>
+      </div>
+      <div class="row labfoot">
+        <button id="getHelp" data-icon="quiz">Ask Saryu</button><span id="labNote"></span>
+      </div>
+    </dialog>
+    <dialog id="prefs">
+      <div class="row">
+        <h2>Settings</h2>
+        <button class="close" data-icon="x" aria-label="Close settings"></button>
+      </div>
+      <div class="prefs-mark">
+        <img src="saryu.svg" alt="" />
+        <div><strong>Saryu AI</strong><span>Runs on this Mac</span></div>
+      </div>
+      <label class="row"
+        >Appearance<select id="appearance">
+          <option value="dawn">Day</option>
+          <option value="night">Night</option>
+          <option value="system">Follow Mac</option>
+        </select></label
+      >
+      <label class="row"
+        >Background<select id="wallpaper">
+          <option value="plain">Plain</option>
+          <option value="river">River</option>
+        </select></label
+      >
+      <label class="row"
+        >Your name<input id="firstName" autocomplete="off" maxlength="25" placeholder="Optional"
+      /></label>
+      <label class="row"
+        >Learning level<select id="level">
+          <option>Automatic</option>
+          <option>Primary school</option>
+          <option>Middle school</option>
+          <option>High school</option>
+        </select></label
+      >
+      <hr />
+      <p>Chats stay on this Mac. Saryu uses recent messages to answer follow-up questions.</p>
+      <button id="clear" class="danger" data-icon="trash">Delete all chats</button>
+    </dialog>
+    <dialog id="confirm">
+      <h2></h2>
+      <p>This will permanently remove the selected history from this Mac.</p>
+      <div class="row">
+        <button class="close">Cancel</button><button class="danger" id="remove">Delete</button>
+      </div>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+  </body>
+</html>

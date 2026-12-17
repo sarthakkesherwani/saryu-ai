@@ -1,0 +1,83 @@
+# Build, test and troubleshoot
+
+[Home](../README.md) · [User guide](guide.md)
+
+## Local build
+
+Run these commands in Terminal from the repository root on an Apple silicon Mac. A native arm64 shell, Xcode developer tools with a recent Swift compiler, and Python 3.9+ with `venv` are required.
+
+```sh
+uname -m
+xcrun --find swiftc
+xcrun --find clang++
+python3 --version
+./scripts/build.sh
+codesign --verify --strict --verbose=2 "dist/Saryu AI.app"
+open "dist/Saryu AI.app"
+```
+
+The first command should print `arm64`. Budget about 6 GB of free space for the downloads, build products and app. The script uses CMake and Ninja from your path when available. Otherwise it installs them inside `.build/tools` using Python. For a lower memory build, run `JOBS=2 ./scripts/build.sh`.
+
+The script checks the pinned llama.cpp source archive and model against SHA-256 digests, compiles the Metal and Accelerate backends, links the native executable, generates the app icon and signs the bundle locally. The resulting ad hoc signature is for local use. The build does not use an Apple Developer ID or notarization.
+
+The app runs from its own bundle. You can keep `.build` for faster rebuilds. To update a clean checkout, quit the app, run `git pull --ff-only` and build again. Replace your Applications copy with the new bundle if you installed one. Moving the app does not move your chat history.
+
+## Model and runtime
+
+Saryu uses a pretrained 2B model with Unsloth's Q4_K_M quantization. [model_source.py](../scripts/model_source.py) resolves the public Hugging Face repository by its permanent ID and selects the GGUF file at the pinned revision. To inspect the exact download URL, run `python3 scripts/model_source.py`.
+
+[prepare_model.py](../scripts/prepare_model.py) verifies the input digest and updates the GGUF metadata, instructions and chat template. It preserves the tensor data and checks the resulting file against a second digest. The [notices](../Resources/licenses/NOTICE.txt) record the upstream revision and source digest. The original model is covered by the [Apache License 2.0](../Resources/licenses/model-apache-2.0.txt).
+
+The C++ engine uses a 7,168-token context. The app selects up to 15 recent messages and drops older turns as needed to fit a 4,096-token input budget, including instructions. Replies can use up to 3,072 tokens. For long programs, send the relevant function and error message together.
+
+## Where to make changes
+
+| Path | Responsibility |
+| --- | --- |
+| [Sources/main.swift](../Sources/main.swift) | AppKit lifecycle, local state, prompt routing, streaming and the WebKit bridge |
+| [Sources/Engine.cpp](../Sources/Engine.cpp) | llama.cpp inference, tokenization, sampling and cancellation |
+| [Sources/GamePreview.swift](../Sources/GamePreview.swift) | Separate WebKit window, sandboxed HTML frame, navigation controls and permissions |
+| [Resources/web](../Resources/web) | Interface, styles, local fonts, math rendering and syntax highlighting |
+| [scripts/python](../scripts/python/README.md) | MicroPython worker sources, checksum and bundle verification |
+| [scripts/icon.sh](../scripts/icon.sh) | PNG master to macOS icon conversion |
+
+The UI loads the [SVG mark](../Resources/web/saryu.svg) directly. When changing the mark, export the SVG at 1024 × 1024 with transparency as `Resources/web/saryu.png` before building. The bundled game uses [star-catch.html](../Resources/web/star-catch.html). To refresh its embedded copy after editing the HTML, run the following from the project root.
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+web = Path('Resources/web')
+game = (web / 'star-catch.html').read_text()
+(web / 'starter.js').write_text('const exampleGame=' + json.dumps(game) + ';\\n')
+PY
+```
+
+## Run the tests
+
+Use a separate Python environment for the test tools. The tests automatically use Google Chrome from its normal Applications path on macOS. If you use another Chromium installation, set `SARYU_CHROME` to the executable path. If neither is available, run `python -m playwright install chromium` after installing the requirements.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r tests/requirements.txt
+python tests/test_ui.py
+```
+
+The tests simulate the Swift bridge and model replies, so they can run without the model. They exercise idle startup, unsent drafts, quizzes, hints, interruption and retry, chat deletion, the actual MicroPython worker and interactive HTML previews. To check the generated Python bundle, run `python scripts/python/bundle.py --check` with internet access or follow the [offline instructions](../scripts/python/README.md).
+
+Before shipping a build, also check the native app. Launch it offline, wait without sending a message and confirm the conversation stays empty. Send a short maths problem, interrupt a longer answer and try again. Open **Code → Try Star Catch**, score a point, restart and stop. Quit and reopen the app to verify local history. These manual checks cover native behaviour that the browser tests simulate.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Developer tools missing | Run `xcode-select --install`. If you use Xcode, complete its first launch and verify both `xcrun` commands above. |
+| Download failed | Check access to GitHub, Hugging Face and PyPI. Rerun the build. The completed downloads are cached. |
+| Hash mismatch | Move only the named cached file out of `.build` and rebuild. If verification fails again, inspect the pinned source and digest before proceeding. |
+| CMake reports a different source directory | If you moved the checkout, move `.build/llama-build` aside and rerun the script. |
+| Model unavailable | Open the complete app bundle from `dist`. Verify its signature and rebuild if the model file is missing. |
+| A response stops early | Shorten the input or ask for the next part. For a game, request one smaller, complete HTML file. |
+| Python stops after five seconds | Check loop bounds and input lines. Use a local desktop Python environment for longer jobs or third-party modules. |
+
+Keep credentials, personal examples, `chats.json`, local build products and weights out of commits and public bug reports.

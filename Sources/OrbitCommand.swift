@@ -1,45 +1,140 @@
 import Foundation
 
-/// Only explicit user commands enter this parser. Screen contents and model replies never do.
+/// Commands come from the panel or microphone, never from generated answers or screen content.
 enum OrbitCommand: Equatable {
-  case help, inspect, read, explain, stop, confirm, cancel, study, code, editor
+  case help, inspect, read, explain, stop, confirm, cancel, study, code, editor, settings, history
   case scroll(Bool)
   case open(String)
   case highlight(String)
   case click(String)
   case type(String)
+  case ask(String)
+  case search(String, youtube: Bool)
+  indirect case then(String, OrbitCommand)
   case unknown
 
   static func parse(_ input: String) -> OrbitCommand {
     let raw = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    let clean = raw.trimmingCharacters(in: CharacterSet(charactersIn: ".!?।"))
-    switch clean.lowercased() {
-    case "help", "commands": return .help
+    guard !raw.isEmpty, raw.count <= 1600 else { return .unknown }
+    let polite =
+      #"(?i)^(?:(?:hey orbit|orbit|ऑर्बिट|please|pls|can you|could you|would you|mujhe|mere liye|प्लीज|कृपया)[, ]+)+"#
+    let phrase = raw.replacingOccurrences(of: polite, with: "", options: .regularExpression)
+    let clean = phrase.trimmingCharacters(in: CharacterSet(charactersIn: " .!?।,"))
+    guard !clean.isEmpty else { return .unknown }
+    // The remainder of dictation is literal, even when it contains words like "and click".
+    if let text = match(
+      #"^(?:type|insert|write|likho|लिखो|टाइप)(?: karo| kar do| करो)? +(.+)$"#, phrase),
+      text.count <= 1500
+    {
+      return .type(text)
+    }
+    if let text = match(#"^(?:ask saryu|ask|saryu se pucho|सरयू से पूछो) +(.+)$"#, phrase) {
+      return .ask(text)
+    }
+    let words = clean.lowercased()
+    switch words {
+    case "help", "commands", "madad", "मदद": return .help
     case "what's on screen", "what’s on screen", "what is on screen", "show controls",
-      "list controls":
+      "list controls", "show buttons", "buttons dikhao", "controls dikhao", "बटन दिखाओ",
+      "क्या दिख रहा है", "कंट्रोल्स दिखाओ":
       return .inspect
-    case "read selection", "read this", "read aloud": return .read
-    case "explain selection", "explain this", "explain selected text": return .explain
-    case "scroll up", "page up": return .scroll(false)
-    case "scroll down", "page down": return .scroll(true)
-    case "cancel", "never mind": return .cancel
-    case "confirm": return .confirm
-    case "stop", "close orbit": return .stop
-    case "study", "study mode", "open study": return .study
-    case "code", "code mode", "open code": return .code
-    case "open editor", "code editor": return .editor
+    case "read selection", "read this", "read aloud", "read it", "isko padho", "ye padho", "इसे पढ़ो",
+      "ये पढ़ो":
+      return .read
+    case "explain selection", "explain this", "explain selected text", "isko samjhao", "ye samjhao",
+      "इसे समझाओ", "ये समझाओ":
+      return .explain
+    case "scroll up", "page up", "go up", "upar jao", "upar karo", "upar scroll karo", "ऊपर जाओ",
+      "ऊपर स्क्रॉल करो", "स्क्रॉल अप":
+      return .scroll(false)
+    case "scroll down", "page down", "go down", "neeche jao", "niche jao", "niche karo",
+      "neeche karo", "niche scroll karo", "neeche scroll karo", "नीचे जाओ", "नीचे स्क्रॉल करो", "स्क्रॉल डाउन":
+      return .scroll(true)
+    case "cancel", "never mind", "cancel karo", "कैंसिल": return .cancel
+    case "confirm", "confirm karo", "कन्फर्म", "कंफर्म", "कन्फर्म करो": return .confirm
+    case "stop", "close orbit", "stop listening", "ruk jao", "ruko", "रुको", "बंद करो", "स्टॉप":
+      return .stop
+    case "study", "study mode", "स्टडी": return .study
+    case "code", "code mode", "कोड": return .code
+    case "editor", "code editor", "एडिटर": return .editor
     default: break
     }
-    guard let space = raw.firstIndex(of: " ") else { return .unknown }
-    let argument = String(raw[raw.index(after: space)...]).trimmingCharacters(in: .whitespaces)
-    let name = argument.trimmingCharacters(in: CharacterSet(charactersIn: ".!?।"))
-    guard !name.isEmpty, argument.count <= 1500 else { return .unknown }
-    switch raw[..<space].lowercased() {
-    case "type", "insert": return .type(argument)
-    case "open", "launch": return .open(name)
-    case "click", "press": return .click(name)
-    case "highlight", "find", "show": return .highlight(name)
-    default: return .unknown
+    if let split = clean.range(
+      of: #"(?i),? +(?:and then|and|then|aur phir|aur|phir|और फिर|और|फिर) +"#,
+      options: .regularExpression),
+      let first = opening(String(clean[..<split.lowerBound]))
+    {
+      let next = parseSingle(String(clean[split.upperBound...]))
+      switch next {
+      case .scroll, .highlight, .inspect, .click, .type, .search, .open:
+        return .then(first, next)
+      default: return .unknown
+      }
     }
+    return parseSingle(clean)
+  }
+
+  private static func opening(_ text: String) -> String? {
+    match(
+      #"^(?:open|launch|start|go to|switch to|ओपन) +(?:the app |the application |app )?(.+?)(?: please)?$"#,
+      text)
+      ?? match(
+        #"^(.+?)(?: ko| को)? +(?:kholo|khol do|kholna|open karo|open kar do|chalao|खोलो|खोल दो|ओपन करो)$"#,
+        text)
+  }
+
+  private static func parseSingle(_ clean: String) -> OrbitCommand {
+    switch clean.lowercased() {
+    case "show controls", "show buttons", "buttons dikhao", "बटन दिखाओ": return .inspect
+    case "scroll down", "neeche jao", "niche jao", "नीचे जाओ": return .scroll(true)
+    case "scroll up", "upar jao", "ऊपर जाओ": return .scroll(false)
+    default: break
+    }
+    if let text = match(#"^(?:type|write|likho|लिखो|टाइप)(?: karo| करो)? +(.+)$"#, clean) {
+      return .type(text)
+    }
+    if let app = opening(clean) {
+      switch app.lowercased() {
+      case "study", "study mode", "स्टडी": return .study
+      case "code", "code mode", "कोड": return .code
+      case "editor", "code editor", "एडिटर": return .editor
+      case "settings", "saryu settings", "सेटिंग्स": return .settings
+      case "history", "chat history", "हिस्ट्री": return .history
+      default: return .open(app)
+      }
+    }
+    if let target = match(#"^(?:click|press|tap|क्लिक)(?: on the| on| the)? +(.+)$"#, clean)
+      ?? match(#"^(.+?)(?: par| pe| पर| पे)? +(?:click karo|click kar do|dabao|क्लिक करो|दबाओ)$"#, clean)
+    {
+      return .click(target)
+    }
+    if let target = match(#"^(?:highlight|find|show|point to|point at|हाइलाइट) +(.+)$"#, clean)
+      ?? match(#"^(.+?) +(?:dikhao|highlight karo|दिखाओ|हाइलाइट करो)$"#, clean)
+    {
+      return .highlight(target)
+    }
+    if let text = match(#"^(.+) +(?:likho|type karo|लिखो|टाइप करो)$"#, clean) { return .type(text) }
+    if let query = match(
+      #"^(?:youtube|you tube|यूट्यूब)(?: par| pe| पर| पे)? +(?:search for |search )?(.+?)(?: search karo| सर्च करो)?$"#,
+      clean)
+      ?? match(#"^search (?:for )?(.+?) on (?:youtube|you tube)$"#, clean)
+    {
+      return .search(query, youtube: true)
+    }
+    if let query = match(#"^(?:search(?: google| the web)?(?: for)?|google|सर्च) +(.+)$"#, clean)
+      ?? match(#"^(.+?) +(?:search karo|सर्च करो)$"#, clean)
+    {
+      return .search(query, youtube: false)
+    }
+    return .unknown
+  }
+
+  private static func match(_ pattern: String, _ input: String) -> String? {
+    guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+      let result = regex.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
+      let range = Range(result.range(at: 1), in: input)
+    else { return nil }
+    let value = input[range].trimmingCharacters(in: .whitespacesAndNewlines)
+    return value.isEmpty || value.count > 1500 ? nil : value
   }
 }

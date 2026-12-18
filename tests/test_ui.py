@@ -126,6 +126,7 @@ class SaryuUI(unittest.TestCase):
         page.evaluate("receive('state',{voiceLanguage:'hi-IN',voiceReplies:'off'})")
         page.click("#orbit")
         self.assertEqual(len(self.events("orbit")), 1)
+        self.assertEqual(self.events("orbit")[0]["language"], "hi-IN")
         page.evaluate("receive('orbitAction',{mode:'Code',draft:''})")
         expect(page.locator("#codeTab")).to_have_attribute("aria-pressed", "true")
         page.evaluate("receive('orbitAction',{mode:'Study',draft:'Explain this text'})")
@@ -140,6 +141,17 @@ class SaryuUI(unittest.TestCase):
         page.click("#send")
         self.answer("An example.")
         self.assertEqual(self.events("speak"), [])
+
+    def test_orbit_settings_history_and_draft_protection(self):
+        page = self.page
+        page.fill("#question", "Keep my question")
+        page.evaluate("receive('orbitAction',{mode:'Study', draft:'A different question'})")
+        expect(page.locator("#question")).to_have_value("Keep my question")
+        page.evaluate("receive('orbitAction',{mode:'History'})")
+        expect(page.locator("aside")).to_be_visible()
+        page.evaluate("receive('orbitAction',{mode:'Settings'})")
+        expect(page.locator("#prefs")).to_be_visible()
+        self.assertEqual(self.events(), [])
 
     def test_startup_and_drafts_never_submit(self):
         page = self.page

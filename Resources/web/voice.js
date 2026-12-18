@@ -107,10 +107,12 @@ function openOrbit() {
   if (document.querySelector('dialog[open]')) return
   cancelDictation()
   silence()
-  post('orbit')
+  post('orbit', { language: $('voiceLanguage').value })
 }
 function orbitAction({ mode: target, draft }) {
   if (guard() || document.querySelector('dialog[open]')) return
+  if (target === 'Settings') return $('prefs').showModal()
+  if (target === 'History') return panel(true)
   if (target === 'Editor') return openLab()
   if (target !== 'Study' && target !== 'Code') return
   swap(target)

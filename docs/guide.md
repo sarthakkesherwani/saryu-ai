@@ -24,23 +24,34 @@ Voice replies play aloud by default. Change **Read voice replies** in Settings t
 
 ## Orbit
 
-Choose **Orbit** or press **⌘⇧O** while Saryu is active. Type one English command and press Return, or tap the panel microphone and speak one command. Orbit uses English even when you dictate chat messages in Hindi.
+Press **⌘⇧O** in Saryu and try `Calculator kholo`. Press Return to run a typed command. To speak, choose English or Hindi in the panel, tap the mic, wait for **Listening** and say “Open Calculator”. Orbit recognises English, Hindi and common Hinglish phrases. Speech recognition quality depends on the installed language.
+
+**Keep listening** lets you give another command after the current one. Turn it on and tap the mic once. Watch for **Listening** before speaking again. Press **Stop**, say “Stop” or “Ruk jao”, or close the panel to end the session. Each command times out after 22 seconds. Speech errors stop the session.
+
+The blue arrow moves with the pointer. Orbit clicks the matching Dock icon when accessible and visible. Otherwise it clicks the app’s icon in the Orbit panel. Move your mouse away during the approach or press **Stop** to cancel. If macOS limits pointer movement, check **System Settings → Privacy & Security → Accessibility**.
+
+Orbit looks in the system and user Applications folders, their subfolders, and running apps. Say the full app name if multiple names match. Use **Choose app…** to add and open a Mac app stored elsewhere. Orbit stores its path locally for future commands.
 
 | Command | What happens |
 | --- | --- |
 | `Study`, `Code`, `Open editor` | Return to a workspace in Saryu. |
-| `Open Safari`, `Open TextEdit` | Launch a supported app or switch to a running app by its name. |
+| `Open Safari`, `Spotify kholo`, `कैलकुलेटर खोलो` | Move to the icon and launch or switch to that app. |
+| `Open Safari and open YouTube` | Launch Safari and open YouTube in it. |
+| `Open Safari and search for eclipses` | Preview the search and choose Confirm to send it to Google in Safari. |
+| `YouTube pe fractions search karo` | Review the query before searching YouTube. Websites and searches use the internet. |
+| `Open settings`, `Open history` | Open Saryu’s settings or chat history. |
+| `Ask Saryu why the sky is blue` | Put a question into an empty Study draft. Review it before sending. |
 | `Show controls` | List named controls in the front window of another app. |
 | `Highlight Reload` | Outline a uniquely matching control in blue. Use the name the app reports. |
-| `Click Reload` | Propose pressing that control. Review the target before confirming. |
+| `Click Reload`, `Reload pe click karo` | Propose pressing that control. Review the target before confirming. |
 | `Type Hello` | Propose inserting text in the focused field. This can replace a selection. |
-| `Scroll down`, `Scroll up` | Move a supported vertical scroll bar. |
+| `Scroll down`, `Scroll up`, `Neeche scroll karo` | Move a supported vertical scroll bar. |
 | `Read selection` | Read selected text aloud. |
 | `Explain selection` | Copy up to 3,600 selected characters into an empty Study draft for review. Choose Send to ask Saryu. |
 
 To try a selection, open Orbit, switch to TextEdit and select a sentence. In the floating panel, enter `Explain selection`. For access to other apps, enable Saryu AI in **System Settings → Privacy & Security → Accessibility** and retry the command. You can use chat, dictation and workspace commands without this permission.
 
-Orbit recognises a fixed set of commands. It uses information exposed through macOS Accessibility, so support varies by app. It does not take screenshots or run commands from generated answers. Avoid selecting private information. For clicks and typing, choose **Confirm** or say “Confirm” within 18 seconds. Choose **Stop** to cancel. The target must still be available when you confirm.
+Orbit recognises a fixed set of commands. It uses information exposed through macOS Accessibility, so support varies by app. It does not take screenshots or run commands from generated answers. Avoid selecting private information. For named controls, typing and online searches, choose **Confirm** or say “Confirm” within 18 seconds. Choose **Stop** to cancel. The target must still be available when you confirm.
 
 ## Write and run Python
 

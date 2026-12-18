@@ -277,7 +277,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
       guard let text = body["text"] as? String, let id = body["id"] as? Int else { return }
       voice.read(text) { [weak self] in self?.send("silence", id) }
     case "orbit":
-      orbit.show()
+      orbit.show(language: body["language"] as? String ?? "en-IN")
     case "start":
       if let bytes = try? Data(contentsOf: state),
         let obj = try? JSONSerialization.jsonObject(with: bytes)

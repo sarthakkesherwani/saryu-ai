@@ -16,7 +16,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
   private var spoken: AVSpeechUtterance?
   private var onSilence: (() -> Void)?
 
-  func listen(_ language: String, update: @escaping (String, String) -> Void) {
+  func listen(_ language: String, command: Bool = false, update: @escaping (String, String) -> Void)
+  {
     cancel()
     output = update
     let id = turn
@@ -35,14 +36,14 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
               self.end("error", "Allow Microphone in System Settings → Privacy & Security.")
               return
             }
-            self.start(language, id)
+            self.start(language, id, command)
           }
         }
       }
     }
   }
 
-  private func start(_ language: String, _ id: UUID) {
+  private func start(_ language: String, _ id: UUID, _ command: Bool) {
     let locales = language == "hi-IN" ? ["hi-IN"] : ["en-IN", "en-US", "en-GB"]
     guard
       let listener = locales.compactMap({ SFSpeechRecognizer(locale: Locale(identifier: $0)) })
@@ -62,6 +63,13 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
       return
     }
     let buffer = SFSpeechAudioBufferRecognitionRequest()
+    if command {
+      buffer.taskHint = .dictation
+      buffer.contextualStrings = [
+        "Orbit", "open", "kholo", "scroll", "click", "confirm", "ruk jao", "खोलो", "क्लिक करो", "स्क्रॉल",
+        "YouTube", "Spotify", "WhatsApp", "ChatGPT", "Safari", "TextEdit", "Chrome",
+      ]
+    }
     buffer.requiresOnDeviceRecognition = true
     buffer.shouldReportPartialResults = true
     recognizer = listener
@@ -76,18 +84,22 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
       return
     }
     output?("listening", "Listening…")
-    deadline = Timer.scheduledTimer(withTimeInterval: 45, repeats: false) { [weak self] _ in
+    deadline = Timer.scheduledTimer(withTimeInterval: command ? 22 : 45, repeats: false) {
+      [weak self] _ in
       guard self?.turn == id else { return }
       self?.finish()
     }
     task = listener.recognitionTask(with: buffer) { [weak self] recognition, error in
       DispatchQueue.main.async {
         guard let self, self.turn == id else { return }
-        if let text = recognition?.bestTranscription.formattedString, !text.isEmpty {
+        if let text = recognition?.bestTranscription.formattedString, !text.isEmpty,
+          text != self.result
+        {
           self.result = text
           self.output?("partial", text)
           self.timer?.invalidate()
-          self.timer = Timer.scheduledTimer(withTimeInterval: 1.8, repeats: false) {
+          self.timer = Timer.scheduledTimer(withTimeInterval: command ? 1.25 : 1.8, repeats: false)
+          {
             [weak self] _ in
             guard self?.turn == id else { return }
             self?.finish()

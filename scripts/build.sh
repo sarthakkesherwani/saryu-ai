@@ -77,7 +77,7 @@ xcrun clang++ -std=c++17 -O3 -I "$source_dir/include" -I "$source_dir/ggml/inclu
     -c Sources/Engine.cpp -o .build/Engine.o
 ggml="$build_dir/ggml/src"
 xcrun swiftc -swift-version 5 -O -import-objc-header Sources/Engine.h \
-    Sources/main.swift Sources/GamePreview.swift Sources/Voice.swift Sources/OrbitCommand.swift Sources/Orbit.swift .build/Engine.o \
+    Sources/main.swift Sources/GamePreview.swift Sources/Voice.swift Sources/OrbitCommand.swift Sources/OrbitApps.swift Sources/OrbitPointer.swift Sources/Orbit.swift .build/Engine.o \
     "$build_dir/src/libllama.a" "$ggml/libggml.a" "$ggml/libggml-base.a" \
     "$ggml/libggml-cpu.a" "$ggml/ggml-blas/libggml-blas.a" "$ggml/ggml-metal/libggml-metal.a" \
     -lc++ -framework Metal -framework MetalKit -framework Accelerate -framework Speech -framework AVFoundation -framework ApplicationServices -o "$contents/MacOS/Saryu"

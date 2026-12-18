@@ -164,6 +164,14 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
   WKNavigationDelegate
 {
   private let preview = GamePreview()
+  private let voice = Voice()
+  private lazy var orbit: Orbit = Orbit(voice: voice) { [weak self] mode, draft in
+    guard let self else { return }
+    self.orbit.close()
+    self.window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    self.send("orbitAction", ["mode": mode, "draft": draft])
+  }
   var window: NSWindow!
   var web: WKWebView!
   var loaded = false, busy = false, starting = false
@@ -189,6 +197,9 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
       self
     file.addItem(
       withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    let orbitItem = file.addItem(withTitle: "Open Orbit", action: #selector(openOrbit), keyEquivalent: "o")
+    orbitItem.keyEquivalentModifierMask = [.command, .shift]
+    orbitItem.target = self
     let edit = NSMenu(title: "Edit")
     bar.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
     for (title, key, action) in [
@@ -228,9 +239,12 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func applicationWillTerminate(_ notification: Notification) {
+    voice.cancel()
+    orbit.close()
     stop_reply()
     worker.sync { release_model() }
   }
+  @objc func openOrbit() { send("openOrbit", "") }
   @objc func newChat() { send("new", "") }
   func webView(
     _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
@@ -251,6 +265,19 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
       let action = body["action"] as? String
     else { return }
     switch action {
+    case "listen":
+      guard !busy, let turn = body["id"] as? Int else { return }
+      orbit.close()
+      voice.listen(body["language"] as? String ?? "en-IN") { [weak self] state, text in
+        self?.send("voice", ["id": turn, "state": state, "text": text])
+      }
+    case "finishListening": voice.finish()
+    case "cancelVoice": voice.cancel()
+    case "speak":
+      guard let text = body["text"] as? String, let id = body["id"] as? Int else { return }
+      voice.read(text) { [weak self] in self?.send("silence", id) }
+    case "orbit":
+      orbit.show()
     case "start":
       if let bytes = try? Data(contentsOf: state),
         let obj = try? JSONSerialization.jsonObject(with: bytes)

@@ -62,6 +62,85 @@ class SaryuUI(unittest.TestCase):
         self.assertEqual(requests[-1]["messages"][-1]["text"], prompt)
         return requests[-1]
 
+    def test_voice_requires_review_and_reads_only_after_send(self):
+        page = self.page
+        self.assertEqual(self.events("listen"), [])
+        page.click("#mic")
+        turn = self.events("listen")[-1]["id"]
+        def transcript(kind, words):
+            page.evaluate("v => receive('voice', v)", {"state": kind, "text": words, "id": turn})
+        transcript("listening", "Listening…")
+        transcript("partial", "Explain")
+        page.press("#question", "Enter")
+        expect(page.locator("#send")).to_be_disabled()
+        transcript("final", "Explain gravity")
+        expect(page.locator("#question")).to_have_value("Explain gravity")
+        self.assertEqual(self.events(), [])
+        page.click("#send")
+        self.assertEqual(self.events()[0]["messages"][-1]["text"], "Explain gravity")
+        self.answer("Gravity pulls objects together.")
+        self.assertEqual(self.events("speak")[-1]["text"], "Gravity pulls objects together.")
+        page.click(".readAnswer")
+        self.assertEqual(len(self.events("cancelVoice")), 1)
+        self.ask("Explain in more detail", "Study")
+        self.answer("More information")
+        self.assertEqual(len(self.events("speak")), 1)
+        page.locator(".readAnswer").last.click()
+        self.assertEqual(len(self.events("speak")), 2)
+
+    def test_voice_auto_send_opt_in_only_for_fresh_drafts(self):
+        page = self.page
+        page.evaluate("receive('state',{voiceSend:'auto',voiceReplies:'off'})")
+        page.click("#mic")
+        page.evaluate("receive('voice',{id:1,state:'partial',text:'Hello'})")
+        self.assertEqual(self.events(), [])
+        for _ in range(2):
+            page.evaluate("receive('voice',{id:1,state:'final',text:'Hello there'})")
+        self.assertEqual(len(self.events()), 1)
+        self.assertEqual(self.events()[0]["messages"][-1]["text"], "Hello there")
+        self.answer("Hi")
+        page.fill("#question", "Keep my draft")
+        page.click("#mic")
+        page.evaluate("receive('voice',{id:2,state:'final',text:'and these words'})")
+        expect(page.locator("#question")).to_have_value("Keep my draft and these words")
+        self.assertEqual(len(self.events()), 1)
+
+    def test_cancelled_voice_and_permission_error(self):
+        page = self.page
+        page.fill("#question", "Keep my words")
+        page.click("#mic")
+        page.evaluate("receive('voice',{id:1,state:'partial',text:'new words'})")
+        page.click("#cancelVoice")
+        page.evaluate("receive('voice',{id:1,state:'final',text:'stale words'})")
+        expect(page.locator("#question")).to_have_value("Keep my words")
+        page.click("#mic")
+        page.evaluate("receive('voice',{id:2,state:'error',text:'Microphone unavailable'})")
+        expect(page.locator("#toast")).to_have_text("Microphone unavailable")
+        expect(page.locator("#question")).to_be_editable()
+        expect(page.locator("#question")).to_have_value("Keep my words")
+        self.assertEqual(self.events(), [])
+
+    def test_orbit_bridge_and_small_window(self):
+        page = self.page
+        page.set_viewport_size({"width": 570, "height": 520})
+        page.evaluate("receive('state',{voiceLanguage:'hi-IN',voiceReplies:'off'})")
+        page.click("#orbit")
+        self.assertEqual(len(self.events("orbit")), 1)
+        page.evaluate("receive('orbitAction',{mode:'Code',draft:''})")
+        expect(page.locator("#codeTab")).to_have_attribute("aria-pressed", "true")
+        page.evaluate("receive('orbitAction',{mode:'Study',draft:'Explain this text'})")
+        expect(page.locator("#question")).to_have_value("Explain this text")
+        self.assertEqual(self.events(), [])
+        page.click("#send")
+        self.answer("Okay.")
+        self.assertTrue(page.evaluate("document.querySelector('#send').getBoundingClientRect().right <= innerWidth"))
+        page.click("#mic")
+        self.assertEqual(self.events("listen")[-1]["language"], "hi-IN")
+        page.evaluate("receive('voice',{id:1,state:'final',text:'One more example'})")
+        page.click("#send")
+        self.answer("An example.")
+        self.assertEqual(self.events("speak"), [])
+
     def test_startup_and_drafts_never_submit(self):
         page = self.page
         page.clock.install()

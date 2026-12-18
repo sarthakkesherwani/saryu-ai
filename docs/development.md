@@ -35,6 +35,10 @@ The C++ engine uses a 7,168-token context. The app selects up to 15 recent messa
 | Path | Responsibility |
 | --- | --- |
 | [Sources/main.swift](../Sources/main.swift) | AppKit lifecycle, local state, prompt routing, streaming and the WebKit bridge |
+| [Sources/Voice.swift](../Sources/Voice.swift) | AVAudioEngine recording, on-device recognition, silence timeout and speech synthesis |
+| [Sources/Orbit.swift](../Sources/Orbit.swift) | Floating panel, Accessibility queries, highlights and action confirmation |
+| [Sources/OrbitCommand.swift](../Sources/OrbitCommand.swift) | Explicit English command grammar shared with the parser tests |
+| [Resources/web/voice.js](../Resources/web/voice.js) | Dictation turn IDs, cancellation, opt-in sending and speech playback controls |
 | [Sources/Engine.cpp](../Sources/Engine.cpp) | llama.cpp inference, tokenization, sampling and cancellation |
 | [Sources/GamePreview.swift](../Sources/GamePreview.swift) | Separate WebKit window, sandboxed HTML frame, navigation controls and permissions |
 | [Resources/web](../Resources/web) | Interface, styles, local fonts, math rendering and syntax highlighting |
@@ -62,11 +66,16 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r tests/requirements.txt
 python tests/test_ui.py
+mkdir -p .build
+xcrun swiftc Sources/OrbitCommand.swift tests/OrbitTests.swift -o .build/checkOrbit
+.build/checkOrbit
 ```
 
-The tests simulate the Swift bridge and model replies, so they can run without the model. They exercise idle startup, unsent drafts, quizzes, hints, interruption and retry, chat deletion, the actual MicroPython worker and interactive HTML previews. To check the generated Python bundle, run `python scripts/python/bundle.py --check` with internet access or follow the [offline instructions](../scripts/python/README.md).
+The Swift checks cover command parsing, punctuation and unsupported input. Browser tests simulate the Swift bridge and model replies, so they can run without the model. They cover dictation review, opt-in sending, stale events, permission errors, spoken replies and Orbit drafts. They exercise idle startup, unsent drafts, quizzes, hints, interruption and retry, chat deletion, the actual MicroPython worker and interactive HTML previews. To check the generated Python bundle, run `python scripts/python/bundle.py --check` with internet access or follow the [offline instructions](../scripts/python/README.md).
 
 Before shipping a build, also check the native app. Launch it offline, wait without sending a message and confirm the conversation stays empty. Send a short maths problem, interrupt a longer answer and try again. Open **Code → Try Star Catch**, score a point, restart and stop. Quit and reopen the app to verify local history. These manual checks cover native behaviour that the browser tests simulate.
+
+For native voice testing, check both denied and granted permissions on a test Mac. Dictate into an existing draft, cancel and verify the original text. Then dictate a new question, send it and stop spoken playback. Test Orbit with a disposable TextEdit document. Cancel a proposed edit, switch windows during confirmation and verify that the new window is untouched. Repeat with a confirmed insertion in the original window.
 
 ## Troubleshooting
 

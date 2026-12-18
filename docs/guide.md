@@ -13,6 +13,35 @@ Choose **Study** to ask a question. The suggested prompts fill the message box s
 
 Try “Quiz me on the water cycle” and then “Give me a hint.” The model may still get an answer wrong or reveal more than you wanted. Compare the result with your textbook.
 
+## Voice assistance
+
+1. Select English or Hindi under **Settings → Voice input**. The Mac needs an available on-device recogniser for that language. Check **System Settings → Keyboard → Dictation** if it is unavailable.
+2. Tap the microphone beside **Send** and allow **Speech Recognition** and **Microphone** when prompted. You can change these later in **System Settings → Privacy & Security**.
+3. Speak a question. Pause for about two seconds or tap the microphone again to finish. **Cancel** or **Escape** restores the previous draft. Listening ends after at most 45 seconds.
+4. Review the words and choose **Send**. To skip review for a new voice question, choose **Settings → After dictation → Send after pause**. Dictating into an existing draft still requires Send.
+
+Voice replies play aloud by default. Change **Read voice replies** in Settings to turn this off. Select **Read aloud** below a finished answer to hear it again. **Stop reading** ends playback. Saryu skips fenced code blocks and reads up to 6,000 characters. Installed system voices vary by Mac.
+
+## Orbit
+
+Choose **Orbit** or press **⌘⇧O** while Saryu is active. Type one English command and press Return, or tap the panel microphone and speak one command. Orbit uses English even when you dictate chat messages in Hindi.
+
+| Command | What happens |
+| --- | --- |
+| `Study`, `Code`, `Open editor` | Return to a workspace in Saryu. |
+| `Open Safari`, `Open TextEdit` | Launch a supported app or switch to a running app by its name. |
+| `Show controls` | List named controls in the front window of another app. |
+| `Highlight Reload` | Outline a uniquely matching control in blue. Use the name the app reports. |
+| `Click Reload` | Propose pressing that control. Review the target before confirming. |
+| `Type Hello` | Propose inserting text in the focused field. This can replace a selection. |
+| `Scroll down`, `Scroll up` | Move a supported vertical scroll bar. |
+| `Read selection` | Read selected text aloud. |
+| `Explain selection` | Copy up to 3,600 selected characters into an empty Study draft for review. Choose Send to ask Saryu. |
+
+To try a selection, open Orbit, switch to TextEdit and select a sentence. In the floating panel, enter `Explain selection`. For access to other apps, enable Saryu AI in **System Settings → Privacy & Security → Accessibility** and retry the command. You can use chat, dictation and workspace commands without this permission.
+
+Orbit recognises a fixed set of commands. It uses information exposed through macOS Accessibility, so support varies by app. It does not take screenshots or run commands from generated answers. Avoid selecting private information. For clicks and typing, choose **Confirm** or say “Confirm” within 18 seconds. Choose **Stop** to cancel. The target must still be available when you confirm.
+
 ## Write and run Python
 
 1. Choose **Code → Open editor** and select **Python**.
@@ -62,6 +91,7 @@ Deleting history leaves your editor drafts and settings in place. For a full res
 | Return | Send a message |
 | Shift + Return | Insert a line break |
 | Escape | Stop a reply when no dialog is open |
+| ⌘⇧O | Open Orbit |
 | ⌘N | New chat |
 | ⌘⇧H | Toggle chat history |
 | ⌘Return | Run Python or preview HTML in the editor |

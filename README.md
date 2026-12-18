@@ -3,7 +3,7 @@
 <h1 align="center">Saryu AI</h1>
 <p align="center">An offline study and coding assistant for Apple silicon Macs.</p>
 
-Learn with hints and quizzes, run Python, and preview HTML games. Saryu waits for you to send a message. Pick a suggestion to edit it first, or go straight to the editor and try a program.
+Ask a question by voice or text, listen to explanations, practise with quizzes and hints, run Python, and preview HTML games. Open **Orbit** to work with selected text and controls in other Mac apps. Saryu waits for you to send your question by default.
 
 ![The Saryu study screen with one prompt box, Study and Code tabs, and four study shortcuts](docs/saryu.png)
 
@@ -29,6 +29,8 @@ The build verifies the model and inference source downloads, compiles the native
 
 | What you want to do | Where to start |
 | --- | --- |
+| Talk to Saryu | Tap the microphone, ask your question, review it and choose **Send**. Choose **Read aloud** on any completed answer. |
+| Try Orbit | Press **⌘⇧O** in Saryu and type or say “Open Safari”. Type “Help” to see more commands. |
 | Understand a topic | In **Study**, ask “Why does the moon look different each night?” |
 | Get unstuck | Type “Give me one hint for solving 5x − 4 = 21.” |
 | Practise | Ask “Quiz me on photosynthesis.” Send one answer at a time. Use **End quiz** when you're done. |
@@ -45,6 +47,8 @@ Saryu runs a compact, pretrained 2B language model on your Mac through llama.cpp
 The Python editor uses MicroPython in a worker. Self-contained HTML games run in a separate WebKit preview. [Development notes](docs/development.md) cover the architecture, model provenance, bundled libraries and limitations.
 
 ## Privacy
+
+Voice input starts only when you tap the microphone. It requires an available on-device English or Hindi language and macOS Microphone and Speech Recognition permissions. Orbit accepts English commands. Access to other apps’ controls requires a separate Accessibility permission. See [voice and Orbit setup](docs/guide.md#voice-assistance).
 
 Chats, editor drafts and preferences are stored locally in `~/Library/Application Support/Saryu AI/chats.json`. This is a plain-text file. Avoid entering passwords or other secrets. **Settings → Delete all chats** clears conversation history and keeps your preferences and editor drafts.
 

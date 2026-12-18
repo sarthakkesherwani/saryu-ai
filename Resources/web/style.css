@@ -1013,3 +1013,37 @@ button.danger:hover:enabled {
     max-width: 35vw;
   }
 }
+
+#orbit {
+  width: auto;
+  font-size: 13px;
+  padding: 0 9px;
+  color: var(--blue);
+}
+#mic {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--icon);
+}
+#mic[aria-pressed='true'] {
+  color: var(--btnText);
+  background: var(--button);
+}
+#voiceStatus:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--blue);
+}
+#cancelVoice { color: var(--secondary); font-size: 13px; }
+#prefs { max-height: 90vh; overflow: auto; }
+@media (max-width: 720px) {
+  #status.ok { display: none; }
+  .toolbar > button { padding: 6px; }
+  .toolbar > button svg { display: none; }
+}

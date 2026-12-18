@@ -3,6 +3,9 @@ const $ = (id) => document.getElementById(id),
   main = document.querySelector('main'),
   aside = document.querySelector('aside')
 const paths = {
+  mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3',
+  sound: 'M3 9h4l5-5v16l-5-5H3ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
+  orbit: 'M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM7 11C1 17 0 21 5 20c7-1 18-12 17-15q-1-2-6 0',
   moon: 'M20.8 14.3A9.1 9.1 0 0 1 9.7 3.2 9.1 9.1 0 1 0 20.8 14.3Z',
   sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
@@ -61,6 +64,9 @@ const save = () =>
   post('save', {
     data: {
       chats,
+      voiceLanguage: $('voiceLanguage').value,
+      voiceSend: $('voiceSend').value,
+      voiceReplies: $('voiceReplies').value,
       level: $('level').value,
       files,
       kind,
@@ -202,6 +208,8 @@ const examples = {
   ],
 }
 function setDraft(text) {
+  cancelDictation()
+  dictated = false
   q.value = text
   resize()
   q.focus()
@@ -246,7 +254,8 @@ document.addEventListener('keydown', (e) => {
 })
 function controls() {
   const quiz = mode === 'Study' && chat?.quizzing
-  send.disabled = !busy && (!ready || !q.value.trim())
+  $('mic').disabled = busy
+  send.disabled = !!capture || !busy && (!ready || !q.value.trim())
   send.innerHTML = icon(busy ? 'stop' : 'send')
   send.title = busy ? 'Stop reply' : 'Send'
   send.setAttribute('aria-label', send.title)
@@ -271,7 +280,7 @@ function resize() {
   q.classList.toggle('tall', q.scrollHeight > 82)
   controls()
 }
-q.oninput = resize
+q.oninput = () => { if (!q.value.trim()) dictated = false; resize() }
 q.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault()
@@ -306,6 +315,8 @@ function guard() {
 }
 function show(c, target = mode, draft = '') {
   if (guard()) return
+  cancelDictation()
+  silence()
   chat = c
   setMode(c?.mode || target)
   list.replaceChildren()
@@ -426,6 +437,14 @@ function finish(body, m) {
     b.onclick = () => copy(m.text)
     actions.append(b)
   }
+  if (m.text) {
+    const speak = el('button', 'readAnswer')
+    speak.innerHTML = icon('sound') + 'Read aloud'
+    speak.setAttribute('aria-pressed', 'false')
+    speak.onclick = (e) => { if (e.isTrusted) readAnswer(speak, m.text) }
+    actions.append(speak)
+    if (readResponse && m === reply && !m.note) readAnswer(speak, m.text)
+  }
   if (chat.messages.at(-1) === m) {
     const b = el('button')
     b.innerHTML = icon('retry') + 'Try again'
@@ -474,7 +493,13 @@ function intent(text) {
   return 'Study'
 }
 function submit(event, retryMode) {
-  if (!event.isTrusted || !ready || busy || (!retryMode && !q.value.trim())) return
+  if (event.isTrusted) sendDraft(retryMode)
+}
+function sendDraft(retryMode) {
+  if (capture || !ready || busy || (!retryMode && !q.value.trim())) return
+  silence()
+  readResponse = !retryMode && dictated && $('voiceReplies').value === 'on'
+  dictated = false
   if (!chat) chat = { mode, messages: [] }
   if (!retryMode) {
     const m = { role: 'user', text: q.value.trim() }
@@ -505,7 +530,14 @@ function submit(event, retryMode) {
   post('ask', { messages, mode: request, level: $('level').value })
 }
 window.receive = (kindOfEvent, value) => {
+  if (kindOfEvent === 'voice') return voiceEvent(value)
+  if (kindOfEvent === 'silence' && speaking?.id === value) return silence(false)
+  if (kindOfEvent === 'openOrbit') return openOrbit()
+  if (kindOfEvent === 'orbitAction') return orbitAction(value)
   if (kindOfEvent === 'state') {
+    $('voiceLanguage').value = value.voiceLanguage === 'hi-IN' ? 'hi-IN' : 'en-IN'
+    $('voiceSend').value = value.voiceSend === 'auto' ? 'auto' : 'review'
+    $('voiceReplies').value = value.voiceReplies === 'off' ? 'off' : 'on'
     $('wallpaper').value = value.wallpaper === 'river' ? 'river' : 'plain'
     $('firstName').value = (value.firstName || '').slice(0, 25)
     greet()
@@ -570,6 +602,7 @@ window.receive = (kindOfEvent, value) => {
       if (reply.mode === 'Quiz')
         reply.text = reply.text.replace(/\*\*/g, '').replace(/^(Question 1\.) +/, '$1 ')
       finish(live, reply)
+      readResponse = false
       controls()
       save()
       reply = null
@@ -727,6 +760,7 @@ lab.onclose = () => {
   clearTimeout(saveTimer)
   save()
 }
+initVoice()
 show(null)
 post('start')
 matchMedia('(max-width:940px)').addEventListener('change', (e) => {

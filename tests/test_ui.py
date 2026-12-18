@@ -153,6 +153,16 @@ class SaryuUI(unittest.TestCase):
         expect(page.locator("#prefs")).to_be_visible()
         self.assertEqual(self.events(), [])
 
+    def test_orbit_real_isolated_python_diagnostics(self):
+        for source, expected in [
+            ("print(2+3", "error"), ("print(2+3)", "passed"),
+            ("print(1/0)", "error"), ("input('Age')", "input"),
+            ("print(unknown_name)", "error"),
+        ]:
+            result = self.page.evaluate("s => checkOrbitPython(s)", source)
+            self.assertEqual(result["state"], expected, result)
+        self.assertEqual(self.events(), [])
+
     def test_startup_and_drafts_never_submit(self):
         page = self.page
         page.clock.install()

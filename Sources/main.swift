@@ -165,6 +165,40 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
 {
   private let preview = GamePreview()
   private let voice = Voice()
+  private var orbitGeneration: UUID?
+
+  func cancelOrbitGeneration() {
+    guard orbitGeneration != nil else {return}
+    orbitGeneration = nil
+    stop_reply()
+  }
+
+  func generateOrbit(_ system:String, _ prompt:String, tag:String? = nil, maxBytes:Int = 16000,
+    done:@escaping (String?) -> Void) {
+    guard loaded,!busy else {done(nil);return}
+    let id = UUID()
+    orbitGeneration = id
+    busy = true
+    reset_stop()
+    worker.async {
+      let result = OrbitBrain.complete(system:system,prompt:prompt,tag:tag,maxBytes:maxBytes)
+      DispatchQueue.main.async {
+        self.busy = false
+        guard self.orbitGeneration == id else {return}
+        self.orbitGeneration = nil
+        done(result)
+      }
+    }
+  }
+
+  func checkOrbitPython(_ source:String, done:@escaping (String,String) -> Void) {
+    web.callAsyncJavaScript("return await checkOrbitPython(source)",arguments:["source":source],
+      in:nil,in:.page) { result in
+      if case .success(let data) = result, let answer = data as? [String:String],let state = answer["state"] {
+        done(state,answer["message"] ?? "")
+      } else {done("blocked","Python checker unavailable.")}
+    }
+  }
   private lazy var orbit: Orbit = Orbit(voice: voice) { [weak self] mode, draft in
     guard let self else { return }
     self.orbit.close()

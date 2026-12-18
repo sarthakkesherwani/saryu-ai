@@ -51,7 +51,27 @@ Orbit looks in the system and user Applications folders, their subfolders, and r
 
 To try a selection, open Orbit, switch to TextEdit and select a sentence. In the floating panel, enter `Explain selection`. For access to other apps, enable Saryu AI in **System Settings → Privacy & Security → Accessibility** and retry the command. You can use chat, dictation and workspace commands without this permission.
 
-Orbit recognises a fixed set of commands. It uses information exposed through macOS Accessibility, so support varies by app. It does not take screenshots or run commands from generated answers. Avoid selecting private information. For named controls, typing and online searches, choose **Confirm** or say “Confirm” within 18 seconds. Choose **Stop** to cancel. The target must still be available when you confirm.
+Orbit recognises common commands directly. For other tasks it can ask Saryu’s local model to pick actions from the front app’s accessible controls. It does not take screenshots. Avoid selecting private information. For named controls, typing and online searches, choose **Confirm** or say “Confirm” within 18 seconds. Choose **Stop** to cancel. The target must still be available when you confirm.
+
+## Projects and in-app tasks
+
+### Start a coding project
+
+1. Open **Orbit** and say or type `VS Code me Python calculator banao` or `In VS Code write a small HTML guessing game`. If you only say `VS Code me ye code likho`, Orbit asks what to build. Describe it or paste a small code sample.
+2. Check the proposed filename. Say **Yes** or **Haan** or click **New folder** for a new project under `~/Saryu Projects/`. **Choose folder…** lets you select another folder. **Stop** cancels the question.
+3. Orbit generates and checks the file locally. If the checker reports an error, Orbit asks the model to repair it up to twice and checks again. It then saves the result, opens the editor and reports the check status. Use **Show file** to find it. Existing names receive a numeric suffix.
+
+Use Python, plain JavaScript or standalone HTML for these single-file projects. Python is the default. Python uses the isolated MicroPython runner with a five-second limit. Programs that need input or desktop packages need a manual test. The JavaScript checker parses syntax. HTML checks cover basic markup and inline script syntax. Test browser interactions and verify the behaviour yourself. A passing check can still miss logic errors. If a check still fails, the file is saved with a warning. Stop cancels work in progress and leaves any saved files in place.
+
+### Give another app a task
+
+- `In Notes create a new note` asks Orbit to find the relevant control. Review the proposed action and click **Confirm** or say “Confirm”. Orbit checks the target again, performs the action and reads the updated controls. It stops after five steps or when the model can’t identify a next step.
+- `TextEdit mein poem likho` creates a text draft using the same folder choice. For another writing app, review the proposed destination. If there is no editable field, focus a supported text field and choose **Insert draft**.
+- `Safari me gravity search karo` opens Safari and asks before sending the search. `In Calculator click 7` targets the named control directly.
+
+For controls inside another app, enable **Saryu AI** in **System Settings → Privacy & Security → Accessibility**. A locally re-signed update may require you to enable the app again. Retry the command after granting permission. The permission belongs to Saryu AI. There is no separate Freefall app to authorise.
+
+The integration uses Freefall’s native Mac libraries. The model sees a list of control roles and names from the active app. Screen video, microphone streaming to an outside service and cloud providers are disabled. Some games, custom canvases and protected fields expose no usable controls. If Orbit asks for a different target, try **Show controls**, name a specific button or take that step manually.
 
 ## Write and run Python
 

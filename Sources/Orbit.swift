@@ -1,5 +1,7 @@
 import ApplicationServices
 import Cocoa
+import FreefallClient
+import FreefallCore
 import UniformTypeIdentifiers
 
 private final class OrbitPanel: NSPanel {
@@ -85,8 +87,18 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
   private var resume: Timer?
   private var continuous = false
   private var moving = false
+  private var working = false
+  private var folderQuestion: ((URL?) -> Void)?
+  private var detailQuestion: String?
+  private var questionTimer: Timer?
+  private let existing = NSButton(title: "Choose folder…", target: nil, action: nil)
+  private let resultFile = NSButton(title: "Show file", target: nil, action: nil)
+  private var outputFile: URL?
+  private let progress = NSProgressIndicator()
+  private var retryText: String?
+  private let retry = NSButton(title: "Insert draft", target: nil, action: nil)
   private let help =
-    "Try “Calculator kholo”, “Open Spotify”, “Show controls”, “Click Reload”, “Type hello” or “Scroll down”. Move your mouse to interrupt."
+    "Try “VS Code me Python calculator banao”, “In Notes create a new note” or “Safari me gravity search karo”. Stop cancels the task."
 
   init(voice: Voice, onDraft: @escaping (String, String) -> Void) {
     self.voice = voice
@@ -156,6 +168,30 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
       true
     destination.widthAnchor.constraint(lessThanOrEqualToConstant: 300).isActive = true
     destination.heightAnchor.constraint(equalToConstant: 40).isActive = true
+    existing.target = self
+    existing.action = #selector(chooseFolder)
+    resultFile.target = self
+    resultFile.action = #selector(revealFile)
+    retry.target = self
+    retry.action = #selector(insertDraft)
+    for button in [existing, resultFile, retry] {
+      button.isHidden = true
+      button.translatesAutoresizingMaskIntoConstraints = false
+      background.addSubview(button)
+      button.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -18).isActive =
+        true
+      button.centerYAnchor.constraint(equalTo: destination.centerYAnchor).isActive = true
+    }
+    progress.style = .bar
+    progress.isIndeterminate = true
+    progress.isDisplayedWhenStopped = false
+    progress.translatesAutoresizingMaskIntoConstraints = false
+    background.addSubview(progress)
+    progress.centerYAnchor.constraint(equalTo: destination.centerYAnchor).isActive = true
+    progress.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 18).isActive =
+      true
+    progress.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -18).isActive =
+      true
     status.font = .systemFont(ofSize: 13)
     status.maximumNumberOfLines = 3
     status.preferredMaxLayoutWidth = 514
@@ -206,6 +242,10 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
 
   @objc private func stop() {
     session = UUID()
+    questionTimer?.invalidate()
+    controller.cancelOrbitGeneration()
+    setWorking(false)
+    resetQuestions()
     continuous = false
     resume?.invalidate()
     clearPending()
@@ -216,7 +256,9 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
   }
 
   func controlTextDidChange(_ notification: Notification) {
-    guard !listening else { return }
+    guard !listening, !working, folderQuestion == nil, detailQuestion == nil, pending == nil else {
+      return
+    }
     session = UUID()
     continuous = false
     resume?.invalidate()
@@ -246,9 +288,11 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
 
   private func nextTurn() {
     resume?.invalidate()
-    guard continuous && !listening && !moving && panel.isVisible else { return }
+    guard !working && continuous && !listening && !moving && panel.isVisible else { return }
     resume = Timer.scheduledTimer(withTimeInterval: 0.65, repeats: false) { [weak self] _ in
-      guard let self, self.continuous, !self.listening, !self.moving, self.panel.isVisible else {
+      guard let self, self.continuous, !self.working, !self.listening, !self.moving,
+        self.panel.isVisible
+      else {
         return
       }
       self.beginTurn()
@@ -260,7 +304,7 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
       voice.finish()
       return
     }
-    if moving { return }
+    if moving || working { return }
     continuous = handsFree.state == .on
     beginTurn()
   }
@@ -340,19 +384,27 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
   }
 
   @objc private func runButton() {
+    if folderQuestion != nil && input.stringValue.isEmpty { input.stringValue = "New folder" }
     if pending != nil && input.stringValue.isEmpty { input.stringValue = "Confirm" }
     run()
   }
 
   @objc private func run() {
-    guard !listening, !moving else { return }
+    guard !listening, !moving, !working else { return }
     guard !input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
     voice.stopReading()
     let raw = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
     input.stringValue = ""
     let command = OrbitCommand.parse(raw)
-    session = UUID()
     defer { nextTurn() }
+    if command == .stop || command == .cancel {
+      stop()
+      return
+    }
+    if answerQuestion(raw) { return }
+    resultFile.isHidden = true
+    retry.isHidden = true
+    session = UUID()
     if let action = pending, command == .confirm {
       clearPending()
       action()
@@ -360,6 +412,12 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     }
     clearPending()
     if command == .unknown {
+      if let active = NSWorkspace.shared.frontmostApplication,
+        active.processIdentifier != ProcessInfo.processInfo.processIdentifier
+      {
+        performTask(raw, app: active)
+        return
+      }
       input.stringValue = raw
       status.stringValue = "I didn’t recognise that command. " + help
       return
@@ -373,7 +431,21 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     case .help, .unknown: status.stringValue = help
     case .confirm: status.stringValue = "No action waiting for confirmation."
     case .open(let app): launch(app)
-    case .then(let app, let next): launch(app, next: next)
+    case .then(let app, let next):
+      if case .task(let task) = next {
+        if OrbitCommand.codingEditor(app), OrbitCommand.codingRequest(task) || task.hasPrefix("```")
+        {
+          requestProject(app, task: task)
+          return
+        }
+        if app.lowercased().replacingOccurrences(of: " ", with: "") == "textedit", isWriting(task) {
+          requestProject(app, task: task, document: true)
+          return
+        }
+      }
+      launch(app, next: next)
+    case .task(let request):
+      if let front = NSWorkspace.shared.frontmostApplication { performTask(request, app: front) }
     case .study: onDraft("Study", "")
     case .code: onDraft("Code", "")
     case .editor: onDraft("Editor", "")
@@ -570,6 +642,18 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     {
       status.stringValue = "Opened " + app.title + "."
       guard let next else { return }
+      if case .task(let request) = next {
+        let targetPID = active.processIdentifier
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+          guard let self, self.session == id else { return }
+          guard NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID else {
+            self.status.stringValue = "App changed. Task stopped."
+            return
+          }
+          self.performTask(request, app: active)
+        }
+        return
+      }
       let browsers = [
         "com.apple.Safari", "com.google.Chrome", "com.brave.Browser", "org.mozilla.firefox",
         "com.microsoft.edgemac",
@@ -665,6 +749,10 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
           }
           let result = AXUIElementSetAttributeValue(
             current, kAXSelectedTextAttribute as CFString, text as CFString)
+          if result == .success {
+            self.retry.isHidden = true
+            self.retryText = nil
+          }
           self.status.stringValue =
             result == .success ? "Text inserted." : "The app declined the edit."
         }
@@ -774,6 +862,488 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         status.stringValue = "Highlighted " + title
       }
     default: break
+    }
+  }
+}
+
+// MARK: - Conversational projects
+extension Orbit {
+  private func resetQuestions() {
+    folderQuestion = nil
+    detailQuestion = nil
+    questionTimer?.invalidate()
+    existing.isHidden = true
+    go.title = "Run"
+    resultFile.isHidden = true
+    retry.isHidden = true
+    retryText = nil
+  }
+
+  private func setWorking(_ on: Bool) {
+    working = on
+    mic.isEnabled = !on
+    input.isEditable = !on && !listening
+    go.isEnabled = !on && !listening
+    if on {
+      resume?.invalidate()
+      if listening { voice.cancel() }
+      destination.isHidden = true
+      go.isEnabled = false
+      input.isEditable = false
+      micState.stringValue = "Working"
+      progress.startAnimation(nil)
+    } else {
+      progress.stopAnimation(nil)
+      micState.stringValue = "Ready"
+    }
+  }
+
+  private func finishJob(_ text: String) {
+    setWorking(false)
+    status.stringValue = text
+    input.placeholderString = "Open an app or give a command…"
+    panel.makeFirstResponder(input)
+  }
+
+  @objc private func revealFile() {
+    if let outputFile { NSWorkspace.shared.activateFileViewerSelecting([outputFile]) }
+  }
+
+  @objc private func chooseFolder() {
+    guard let create = folderQuestion else { return }
+    continuous = false
+    resume?.invalidate()
+    voice.cancel()
+    questionTimer?.invalidate()
+    let id = session
+    let picker = NSOpenPanel()
+    picker.canChooseDirectories = true
+    picker.canChooseFiles = false
+    picker.canCreateDirectories = true
+    picker.allowsMultipleSelection = false
+    picker.prompt = "Use this folder"
+    picker.beginSheetModal(for: panel) { [weak self] response in
+      guard let self, self.session == id else { return }
+      self.resetQuestions()
+      guard response == .OK, let url = picker.url else {
+        self.finishJob("Cancelled. No file created.")
+        return
+      }
+      create(url)
+    }
+  }
+
+  private func answerQuestion(_ text: String) -> Bool {
+    let reply = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .!?।"))
+    if let create = folderQuestion {
+      if [
+        "no", "nope", "nahi", "nahin", "नहीं", "existing", "existing folder", "choose folder",
+        "choose", "purana folder",
+      ].contains(reply) {
+        chooseFolder()
+      } else if [
+        "yes", "yes please", "yes create it", "new folder", "create", "create folder", "confirm",
+        "ok", "okay", "ha", "haan", "haa", "han", "haan banao", "banao", "naya folder", "हाँ", "हां",
+        "नया फोल्डर", "बनाओ",
+      ].contains(reply) {
+        resetQuestions()
+        create(nil)
+      } else {
+        status.stringValue = "Create a new folder? Say Yes, choose a folder, or say Stop."
+      }
+      return true
+    }
+    if let editor = detailQuestion {
+      resetQuestions()
+      requestProject(editor, task: text)
+      return true
+    }
+    return false
+  }
+
+  private func requestProject(_ editor: String, task: String, document: Bool = false) {
+    let vague = [
+      "code", "write code", "write this code", "ye code likho", "ye code leekho", "yeh code likho",
+      "code likho", "code leekho", "कोड लिखो", "ये कोड लिखो", "create project", "create a project",
+    ]
+    guard
+      !vague.contains(task.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".!?। ")))
+    else {
+      detailQuestion = editor
+      status.stringValue =
+        "What should I build in \(editor)? Describe the program or paste the code."
+      panel.makeFirstResponder(input)
+      return
+    }
+    let name = ["वी एस कोड", "वीएस कोड"].contains(editor) ? "VS Code" : editor
+    guard case .found(let app) = OrbitApps.resolve(name, in: OrbitApps.installed()) else {
+      status.stringValue = "Couldn’t match \(name). Use Choose app first, then ask again."
+      return
+    }
+    let project = OrbitProject(task, document: document)
+    status.stringValue =
+      "Create a new folder for \(app.title)?\n~/Saryu Projects/\(project.name)/\(project.kind.file)\nSay Yes or choose an existing folder."
+    go.title = "New folder"
+    existing.isHidden = false
+    folderQuestion = { [weak self] selected in
+      guard let self else { return }
+      self.continuous = false
+      let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
+        "Saryu Projects", isDirectory: true)
+      self.writeProject(project, app: app, root: root, selected: selected, source: project.literal)
+    }
+    panel.makeFirstResponder(input)
+    questionTimer = Timer.scheduledTimer(withTimeInterval: 90, repeats: false) { [weak self] _ in
+      self?.stop()
+      self?.status.stringValue = "Folder choice expired. Nothing was created."
+    }
+  }
+
+  private func writeProject(
+    _ project: OrbitProject, app: OrbitApps.App, root: URL, selected: URL?, source: String? = nil,
+    problem: String? = nil, attempt: Int = 0
+  ) {
+    setWorking(true)
+    let id = session
+    let file = project.kind.file
+    let kind = project.kind
+    func check(_ body: String) {
+      guard self.session == id else { return }
+      var code = OrbitProject.extract(body)
+      if attempt > 0 && kind == .python {
+        if let tail = code.range(of: "\n# Checker diagnostic:"),
+          code[tail.upperBound...].split(separator: "\n").allSatisfy({ $0.hasPrefix("#") })
+        {
+          code = String(code[..<tail.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+      }
+      guard !code.isEmpty else {
+        self.finishJob("Empty response. Try a shorter task.")
+        return
+      }
+      self.status.stringValue = "Checking \(file)…"
+      func finish(_ state: String, _ detail: String) {
+        guard self.session == id else { return }
+        if state == "error" && attempt < 2 {
+          self.writeProject(
+            project, app: app, root: root, selected: selected, source: code, problem: detail,
+            attempt: attempt + 1)
+          return
+        }
+        do {
+          let folder = try selected ?? OrbitProject.createFolder(in: root, name: project.name)
+          let output = try project.save(code, in: folder)
+          self.outputFile = output
+          let report = (state == "error" ? "Still failing. " : "") + String(detail.prefix(110))
+          self.setWorking(false)
+          self.resultFile.isHidden = false
+          self.clickIcon(app.title, icon: NSWorkspace.shared.icon(forFile: app.url.path)) {
+            [weak self] in
+            guard let self, self.session == id else { return }
+            let showFolder =
+              kind != .text
+              && [
+                "com.microsoft.VSCode", "com.microsoft.VSCodeInsiders",
+                "com.todesktop.230313mzl4w4u92",
+              ].contains(Bundle(url: app.url)?.bundleIdentifier ?? "")
+            NSWorkspace.shared.open(
+              showFolder ? [folder, output] : [output], withApplicationAt: app.url,
+              configuration: .init()
+            ) { [weak self] _, error in
+              DispatchQueue.main.async {
+                guard let self, self.session == id else { return }
+                self.finishJob(
+                  "Saved \(folder.lastPathComponent)/\(output.lastPathComponent). "
+                    + (error == nil ? "" : "Open it with Show file. ") + report
+                    + (attempt > 0 ? " Repairs: \(attempt)." : ""))
+              }
+            }
+          }
+        } catch { self.finishJob("Couldn’t save \(file). " + error.localizedDescription) }
+      }
+      switch kind {
+      case .python: controller.checkOrbitPython(code, done: finish)
+      case .html, .javascript:
+        if let error = OrbitProject.webError(code, html: kind == .html) {
+          finish("error", error)
+        } else {
+          finish(
+            "passed",
+            kind == .html ? "Markup and script syntax checked." : "JavaScript syntax checked.")
+        }
+      case .text: finish("passed", "Draft ready for review.")
+      }
+    }
+    if let source, problem == nil {
+      check(source)
+      return
+    }
+    status.stringValue =
+      problem == nil
+      ? "Writing \(file) for \(app.title)…\n" + String(project.request.prefix(80))
+      : "Repair \(attempt) of 2 · \(file)\n" + String((problem ?? "").suffix(100))
+    var prompt = project.request
+    if let problem, let source {
+      prompt =
+        "Fix the code for this request. Return only corrected code. No comments, diagnostic messages or previous attempts.\n"
+        + prompt
+        + "\nChecker diagnostic:\n" + problem + "\nPrevious file:\n" + source
+    }
+    controller.generateOrbit(project.system, prompt, tag: kind == .text ? nil : kind.rawValue) {
+      [weak self] output in
+      guard let self, self.session == id else { return }
+      guard let output else {
+        self.finishJob("Model busy, unavailable or response too long. Try a smaller task.")
+        return
+      }
+      check(output)
+    }
+  }
+}
+
+// MARK: - In-app actions
+extension Orbit {
+  private func isWriting(_ text: String) -> Bool {
+    text.range(
+      of: #"(?i)\b(write|compose|draft|poem|essay|letter|likho|leekho|likh do|लिखो|कविता|निबंध)\b"#,
+      options: .regularExpression) != nil
+  }
+
+  @objc private func insertDraft() {
+    guard let text = retryText else { return }
+    interact(.type(text))
+  }
+
+  private func performTask(_ task: String, app: NSRunningApplication) {
+    let target = app.localizedName ?? "App"
+    let clean = task.trimmingCharacters(in: .whitespacesAndNewlines)
+    let id = session
+    if OrbitCommand.codingEditor(target) || app.bundleIdentifier == "com.microsoft.VSCode",
+      OrbitCommand.codingRequest(clean)
+    {
+      requestProject(
+        app.bundleIdentifier == "com.microsoft.VSCode" ? "VS Code" : target, task: clean)
+      return
+    }
+    if OrbitFreefall.steps(clean).count > 1 {
+      plan(clean, app: app, completed: [])
+      return
+    }
+    let command = OrbitCommand.parse(clean)
+    switch command {
+    case .read, .explain, .inspect, .scroll, .highlight, .click:
+      interact(command)
+      return
+    case .search(let query, let youtube):
+      if [
+        "com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "com.brave.Browser",
+        "com.microsoft.edgemac",
+      ].contains(app.bundleIdentifier ?? "") {
+        search(query, youtube: youtube, browser: app.bundleURL)
+        return
+      }
+    case .type(let text) where !isWriting(clean):
+      retryText = text
+      retry.isHidden = false
+      insertDraft()
+      return
+    default: break
+    }
+    if isWriting(clean) {
+      continuous = false
+      setWorking(true)
+      status.stringValue = "Drafting text for " + target + "…"
+      controller.generateOrbit(OrbitProject(clean, document: true).system, clean, maxBytes: 3500) {
+        [weak self] answer in
+        guard let self, self.session == id else { return }
+        guard let answer else {
+          self.finishJob("Model is busy or unavailable. Try again.")
+          return
+        }
+        self.finishJob("Draft ready. Focus a text field in " + target + " and choose Insert draft.")
+        self.retryText = answer
+        self.retry.isHidden = false
+        if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier {
+          self.insertDraft()
+        }
+      }
+      return
+    }
+    plan(task, app: app, completed: [])
+  }
+
+  private func plan(_ task: String, app: NSRunningApplication, completed: [String]) {
+    guard !app.isTerminated,
+      NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier,
+      app.processIdentifier != ProcessInfo.processInfo.processIdentifier
+    else {
+      finishJob("App changed. Task stopped.")
+      return
+    }
+    guard AXIsProcessTrusted() else {
+      setWorking(false)
+      interact(.inspect)
+      return
+    }
+    guard completed.count < 5 else {
+      finishJob("Five steps completed. Check the app before continuing.")
+      return
+    }
+    guard let main = NSScreen.screens.first else { return }
+    let screen = NSScreen.screens.reduce(NSRect.null) { $0.union($1.frame) }
+    let display = DisplayGeometry(
+      id: 0, x: screen.minX, y: main.frame.maxY - screen.maxY, widthPt: screen.width,
+      heightPt: screen.height, scale: 1)
+    let mapping = Mapping(shotW: Int(screen.width), shotH: Int(screen.height), display: display)
+    continuous = false
+    setWorking(true)
+    let id = session
+    let name = app.localizedName ?? "App"
+    status.stringValue = "Reading controls in \(name)…"
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      let entries = OrbitFreefall.elements(app, mapping: mapping)
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.session == id else { return }
+        guard !entries.isEmpty else {
+          self.finishJob("\(name) shared no usable controls. Focus its window and retry.")
+          return
+        }
+        let table = entries.map {
+          "#\($0.info.n ?? 0) \($0.info.role) \(OrbitFreefall.name($0.info))"
+        }.joined(separator: "\n")
+        let prompt =
+          "App: \(name)\nRequest: \(task)\nAlready performed: \(completed.joined(separator:", "))\nControls:\n"
+          + table
+        self.status.stringValue =
+          "Planning step \(completed.count+1) in \(name)…\n" + String(task.prefix(85))
+        self.controllerPlan(
+          prompt: prompt, entries: entries, task: task, app: app, completed: completed)
+      }
+    }
+  }
+
+  private func controllerPlan(
+    prompt: String, entries: [OrbitFreefall.Entry], task: String, app: NSRunningApplication,
+    completed: [String]
+  ) {
+    let id = session
+    let steps = OrbitFreefall.steps(task)
+    let matching = OrbitFreefall.match(
+      steps[0],
+      controls: entries.compactMap { item -> (Int, String)? in
+        guard let n = item.info.n, !AXNode.textRoles.contains(item.info.role) else { return nil }
+        return (n, OrbitFreefall.name(item.info))
+      })
+    let handle: (String?) -> Void = { [weak self] output in
+      guard let self, self.session == id else { return }
+      self.setWorking(false)
+      guard let output else {
+        self.finishJob("Model unavailable. Try again after the current reply.")
+        return
+      }
+      let choice =
+        matching ?? OrbitFreefall.decision(output, valid: Set(entries.compactMap { $0.info.n }))
+      let number: Int
+      let verb: String
+      switch choice {
+      case .done:
+        self.finishJob(
+          completed.isEmpty
+            ? "No steps taken. Try naming the button or field."
+            : "Completed \(completed.count) steps. Check the result in the app.")
+        return
+      case .press(let n):
+        number = n
+        verb = "Click"
+      case .focus(let n):
+        number = n
+        verb = "Focus"
+      case .insert(let n, let text):
+        number = n
+        verb = "Insert “" + String(text.prefix(65)) + "” in"
+      case .blocked:
+        self.finishJob("No matching step. Say Show controls or name a specific button.")
+        return
+      }
+      guard let entry = entries.first(where: { $0.info.n == number }),
+        OrbitFreefall.current(entry, app: app),
+        let rect = bounds(entry.ref.element)
+      else {
+        self.finishJob("Control changed. Nothing clicked.")
+        return
+      }
+      let label = OrbitFreefall.name(entry.info)
+      let description = verb + " “" + label + "”"
+      guard !completed.contains(description) else {
+        self.finishJob("That step already ran. Stopped before repeating it.")
+        return
+      }
+      if case .insert(_, let text) = choice {
+        guard entry.ref.isText, task.localizedCaseInsensitiveContains(text),
+          entry.ref.isSettable(kAXSelectedTextAttribute),
+          (entry.ref.string(kAXSelectedTextAttribute) ?? "").isEmpty
+        else {
+          self.finishJob("Focus an empty field and dictate the exact text to insert.")
+          return
+        }
+      }
+      self.outline(entry.ref.element)
+      self.propose(
+        "Step \(completed.count+1) in \(app.localizedName ?? "App"). " + description + "?"
+      ) { [weak self] in
+        guard let self, OrbitFreefall.current(entry, app: app) else {
+          self?.status.stringValue = "Target changed. Cancelled."
+          return
+        }
+        self.move(CGPoint(x: rect.midX, y: rect.midY), click: true) { [weak self] in
+          guard let self, OrbitFreefall.current(entry, app: app) else {
+            self?.status.stringValue = "Target changed. Cancelled."
+            return
+          }
+          let ok: Bool
+          switch choice {
+          case .press: ok = entry.ref.perform(kAXPressAction)
+          case .focus: ok = entry.ref.set(kAXFocusedAttribute, kCFBooleanTrue)
+          case .insert(_, let text):
+            ok =
+              (entry.ref.string(kAXSelectedTextAttribute) ?? "").isEmpty
+              && entry.ref.set(kAXFocusedAttribute, kCFBooleanTrue)
+              && entry.ref.set(kAXSelectedTextAttribute, text as CFString)
+          default: ok = false
+          }
+          guard ok else {
+            self.finishJob("The app declined this action.")
+            return
+          }
+          if matching != nil && steps.count == 1 {
+            self.finishJob("Completed in " + (app.localizedName ?? "app") + ". " + description)
+            return
+          }
+          let turn = self.session
+          self.setWorking(true)
+          self.status.stringValue = "Checking the next step…"
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
+            guard let self, self.session == turn else { return }
+            if matching != nil && steps.count > 1 {
+              self.setWorking(false)
+              guard !app.isTerminated,
+                NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
+              else {
+                self.finishJob("App changed. Next step cancelled.")
+                return
+              }
+              self.performTask(steps[1], app: app)
+            } else {
+              self.plan(task, app: app, completed: completed + [description])
+            }
+          }
+        }
+      }
+    }
+    if matching != nil {
+      handle("")
+    } else {
+      controller.generateOrbit(OrbitFreefall.instruction, prompt, maxBytes: 180, done: handle)
     }
   }
 }

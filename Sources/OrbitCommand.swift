@@ -11,6 +11,7 @@ enum OrbitCommand: Equatable {
   case ask(String)
   case search(String, youtube: Bool)
   indirect case then(String, OrbitCommand)
+  case task(String)
   case unknown
 
   static func parse(_ input: String) -> OrbitCommand {
@@ -21,6 +22,7 @@ enum OrbitCommand: Equatable {
     let phrase = raw.replacingOccurrences(of: polite, with: "", options: .regularExpression)
     let clean = phrase.trimmingCharacters(in: CharacterSet(charactersIn: " .!?।,"))
     guard !clean.isEmpty else { return .unknown }
+    if let task = appRequest(phrase) { return task }
     // The remainder of dictation is literal, even when it contains words like "and click".
     if let text = match(
       #"^(?:type|insert|write|likho|लिखो|टाइप)(?: karo| kar do| करो)? +(.+)$"#, phrase),
@@ -64,14 +66,65 @@ enum OrbitCommand: Equatable {
       options: .regularExpression),
       let first = opening(String(clean[..<split.lowerBound]))
     {
-      let next = parseSingle(String(clean[split.upperBound...]))
+      let detail = String(clean[split.upperBound...])
+      let next = parseSingle(detail)
+      if codingEditor(first) && codingRequest(detail) { return .then(first, .task(detail)) }
       switch next {
       case .scroll, .highlight, .inspect, .click, .type, .search, .open:
         return .then(first, next)
-      default: return .unknown
+      default:
+        if detail.range(
+          of:
+            #"(?i)^(confirm|cancel|stop|delete|erase|remove|wipe|format disk|send|pay|purchase|buy)\b"#,
+          options: .regularExpression) != nil
+        {
+          return .unknown
+        }
+        return .then(first, .task(detail))
       }
     }
     return parseSingle(clean)
+  }
+
+  static func codingEditor(_ app: String) -> Bool {
+    [
+      "vscode", "visualstudiocode", "visualstudiocodeinsiders", "cursor", "xcode", "sublimetext",
+      "pycharm", "antigravity", "antigravityide", "वीएसकोड", "वीएसकोडमें",
+    ].contains(app.lowercased().filter { !$0.isWhitespace && $0 != "." })
+  }
+
+  static func codingRequest(_ text: String) -> Bool {
+    let terms =
+      #"(?i)\b(?:code|coding|python|html|javascript|game|website|webpage|program|project|calculator|build|create|make|write|implement|print|banao|bnao|likho|leekho|लिखो|बनाओ|कोड|पाइथन|गेम)\b|print\(|<html|<!doctype"#
+    return text.range(of: terms, options: .regularExpression) != nil
+  }
+
+  private static func appRequest(_ raw: String) -> OrbitCommand? {
+    let phrase = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    let patterns = [
+      #"^(.{1,55}?) +(?:mein|mai|me|main|में|मे) +(.+)$"#,
+      #"^(?:in|inside|on) +(.{1,55}?)(?:, | +)(?=(?:write|create|make|build|open|find|type|click|draft|compose|search|show|start|play|calculate|add|set|draw|turn|go|move|print|save|select|change|scroll|new|format|insert|press)\b)(.+)$"#,
+      #"^(.+) +(?:in|inside|using|on) +((?:vs ?code|visual studio code|cursor|xcode|text ?edit|notes|pages|mail|safari|chrome|calculator|finder|spotify|reminders|calendar|numbers|photos|messages|whatsapp|pycharm|antigravity))$"#,
+    ]
+    for (i, pattern) in patterns.enumerated() {
+      guard
+        let re = try? NSRegularExpression(
+          pattern: pattern, options: [.caseInsensitive, .dotMatchesLineSeparators]),
+        let m = re.firstMatch(in: phrase, range: NSRange(phrase.startIndex..., in: phrase)),
+        let a = Range(m.range(at: i == 2 ? 2 : 1), in: phrase),
+        let b = Range(m.range(at: i == 2 ? 1 : 2), in: phrase)
+      else { continue }
+      let name = String(phrase[a]).trimmingCharacters(in: CharacterSet(charactersIn: " ,.!?।"))
+      let task = String(phrase[b]).trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !name.isEmpty, !task.isEmpty,
+        ![
+          "type", "ask", "show", "write", "explain", "tell", "help", "find", "search", "read",
+          "give", "open", "click", "insert", "teach",
+        ].contains(name.lowercased().split(separator: " ").first.map(String.init) ?? "")
+      else { continue }
+      return .then(name, .task(task))
+    }
+    return nil
   }
 
   private static func opening(_ text: String) -> String? {

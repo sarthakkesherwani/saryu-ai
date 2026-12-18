@@ -9,7 +9,7 @@ Ask a question by voice or text, listen to explanations, practise with quizzes a
 
 ## Build and open the Mac app
 
-Use an Apple silicon Mac with about 6 GB of free disk space, Python 3.9 or later, and current Xcode developer tools. The first build needs internet access. After that, you can use the app offline without an account or API key.
+Use an Apple silicon Mac running macOS 14 or later with about 8 GB of free disk space, Python 3.9 or later, and current Xcode developer tools. The first build needs internet access. After that, you can use the app offline without an account or API key.
 
 1. Open Terminal. If you don't have the developer tools yet, run `xcode-select --install` and finish the installation.
 2. Clone the project and build the app.
@@ -23,7 +23,7 @@ Use an Apple silicon Mac with about 6 GB of free disk space, Python 3.9 or later
 
 3. To keep Saryu in Applications, quit it and drag **Saryu AI.app** from `dist` to **Applications** in Finder.
 
-The build verifies the model and inference source downloads, compiles the native app and signs it locally. The largest download is about 1.3 GB. The app bundle and weights stay out of Git. See the [build guide](docs/development.md) for troubleshooting, updates and tests.
+The build verifies the model, inference source and Freefall source downloads, compiles the native app and signs it locally. The largest download is about 1.3 GB. The app bundle and weights stay out of Git. See the [build guide](docs/development.md) for troubleshooting, updates and tests.
 
 ## Try it
 
@@ -31,6 +31,8 @@ The build verifies the model and inference source downloads, compiles the native
 | --- | --- |
 | Talk to Saryu | Tap the microphone, ask your question, review it and choose **Send**. Choose **Read aloud** on any completed answer. |
 | Try Orbit | Press **⌘⇧O** in Saryu and type “Calculator kholo” or tap the mic and say “Open Safari”. Enable **Keep listening** for follow-ups. |
+| Create a code project | Say “VS Code me Python calculator banao”. Choose **New folder** or **Choose folder…** and follow the check result. |
+| Work inside an app | Say “In Notes create a new note”. Orbit reads available controls and asks you to confirm the next action. |
 | Understand a topic | In **Study**, ask “Why does the moon look different each night?” |
 | Get unstuck | Type “Give me one hint for solving 5x − 4 = 21.” |
 | Practise | Ask “Quiz me on photosynthesis.” Send one answer at a time. Use **End quiz** when you're done. |
@@ -43,6 +45,8 @@ The build verifies the model and inference source downloads, compiles the native
 ## How it works
 
 Saryu runs a compact, pretrained 2B language model on your Mac through llama.cpp and Metal. The build adapts the model metadata, instructions and chat template. The original weights are unchanged. The model can make mistakes and has no live web access. Check important answers and review generated code before running it.
+
+Orbit uses [FreefallCore and FreefallClient](https://github.com/walidboulanouar/freefall/tree/67d375713405aab12cea4bc5eadab121d822af71/app) with Saryu’s local model. It can create small single-file projects and work with controls that apps expose through macOS Accessibility. See [project creation and in-app actions](docs/guide.md#projects-and-in-app-tasks) for supported commands and limits.
 
 The Python editor uses MicroPython in a worker. Self-contained HTML games run in a separate WebKit preview. [Development notes](docs/development.md) cover the architecture, model provenance, bundled libraries and limitations.
 

@@ -121,3 +121,18 @@ function orbitAction({ mode: target, draft }) {
     setDraft(draft)
   }
 }
+
+// Generated Python runs only in the same isolated, time-limited worker as the editor.
+async function checkOrbitPython(source) {
+  if (isRunning) return {state:'blocked', message:'Editor is running. Try again after it stops.'}
+  const result = await window.runPython(source)
+  if (/EOFError: Add a line of input/.test(result))
+    return {state:'input', message:'Reached input(). Interactive run needed.'}
+  if (/ImportError:|ModuleNotFoundError:/.test(result))
+    return {state:'blocked', message:'Module unavailable in the isolated checker.'}
+  if (/^Stopped\.$|Could not start Python/.test(result))
+    return {state:'blocked',message:'Python check interrupted.'}
+  if (/Traceback \(most recent call last\)|(?:^|\n)\w*(?:Error|Exception):|Stopped after 5 seconds|Output limit reached|Python failed/.test(result))
+    return {state:'error',message:result.slice(-800)}
+  return {state:'passed', message:'Python smoke test passed.'}
+}

@@ -4,7 +4,7 @@
 
 ## Local build
 
-Run these commands in Terminal from the repository root on an Apple silicon Mac. A native arm64 shell, Xcode developer tools with a recent Swift compiler, and Python 3.9+ with `venv` are required.
+Run these commands in Terminal from the repository root on an Apple silicon Mac with macOS 14 or later. A native arm64 shell, Xcode developer tools with Swift 6 or later, and Python 3.9+ with `venv` are required.
 
 ```sh
 uname -m
@@ -16,7 +16,7 @@ codesign --verify --strict --verbose=2 "dist/Saryu AI.app"
 open "dist/Saryu AI.app"
 ```
 
-The first command should print `arm64`. Budget about 6 GB of free space for the downloads, build products and app. The script uses CMake and Ninja from your path when available. Otherwise it installs them inside `.build/tools` using Python. For a lower memory build, run `JOBS=2 ./scripts/build.sh`.
+The first command should print `arm64`. Budget about 8 GB of free space for the downloads, build products and app. The script uses CMake and Ninja from your path when available. Otherwise it installs them inside `.build/tools` using Python. For a lower memory build, run `JOBS=2 ./scripts/build.sh`.
 
 The script checks the pinned llama.cpp source archive and model against SHA-256 digests, compiles the Metal and Accelerate backends, links the native executable, generates the app icon and signs the bundle locally. The resulting ad hoc signature is for local use. The build does not use an Apple Developer ID or notarization.
 
@@ -30,6 +30,14 @@ Saryu uses a pretrained 2B model with Unsloth's Q4_K_M quantization. [model_sour
 
 The C++ engine uses a 7,168-token context. The app selects up to 15 recent messages and drops older turns as needed to fit a 4,096-token input budget, including instructions. Replies can use up to 3,072 tokens. For long programs, send the relevant function and error message together.
 
+## Freefall integration
+
+The build pins the MIT-licensed [Freefall source](https://github.com/walidboulanouar/freefall/tree/67d375713405aab12cea4bc5eadab121d822af71), verifies the release archive digest, and builds its native FreefallClient and FreefallCore targets with SwiftPM. Both are linked into Saryu. The app does not start Freefall’s Python server or require another account. The upstream [license](../Resources/licenses/Freefall.txt) ships in the bundle.
+
+Orbit builds a numbered table of enabled controls using Freefall’s ElementReader. The local model receives names and roles. The command parser admits only numbered press, focus and text actions. Coordinates, hotkeys, arbitrary execution and unlisted IDs are rejected. Check the proposed action before confirming. ElementCheck revalidates the snapshot and process before the action. The next step uses a new table.
+
+The coding path shares the serial inference queue with chat. It validates source in memory and writes a new, non-overwriting file using a fixed extension. Workspaces and generated code stay outside the repository. The app does not trust editor workspaces or execute generated shell commands.
+
 ## Where to make changes
 
 | Path | Responsibility |
@@ -38,6 +46,9 @@ The C++ engine uses a 7,168-token context. The app selects up to 15 recent messa
 | [Sources/Voice.swift](../Sources/Voice.swift) | AVAudioEngine recording, on-device recognition, silence timeout and speech synthesis |
 | [Sources/Orbit.swift](../Sources/Orbit.swift) | Floating panel, Accessibility queries, highlights and action confirmation |
 | [Sources/OrbitCommand.swift](../Sources/OrbitCommand.swift) | English, Hindi and Hinglish command parsing |
+| [Sources/OrbitBrain.swift](../Sources/OrbitBrain.swift) | Local inference for plans, writing and repairs |
+| [Sources/OrbitFreefall.swift](../Sources/OrbitFreefall.swift) | Freefall element discovery, decision filtering and target validation |
+| [Sources/OrbitProject.swift](../Sources/OrbitProject.swift) | Project folders, generated files, JavaScript and HTML checks |
 | [Sources/OrbitApps.swift](../Sources/OrbitApps.swift) | App discovery, spoken aliases and ambiguous names |
 | [Sources/OrbitPointer.swift](../Sources/OrbitPointer.swift) | Pointer movement, display coordinates, interruption and the click-through blue arrow |
 | [Resources/web/voice.js](../Resources/web/voice.js) | Dictation turn IDs, cancellation, opt-in sending and speech playback controls |
@@ -73,9 +84,10 @@ xcrun swiftc Sources/OrbitCommand.swift tests/OrbitTests.swift -o .build/checkOr
 .build/checkOrbit
 xcrun swiftc Sources/OrbitApps.swift tests/OrbitAppsTests.swift -o .build/checkApps
 .build/checkApps
+./scripts/test-projects.sh
 ```
 
-The Swift checks cover command parsing, punctuation, unsupported input and app resolution. The app discovery test reads local app names without opening them. Browser tests simulate the Swift bridge and model replies, so they can run without the model. They cover dictation review, opt-in sending, stale events, permission errors, spoken replies and Orbit drafts. They exercise idle startup, unsent drafts, quizzes, hints, interruption and retry, chat deletion, the actual MicroPython worker and interactive HTML previews. To check the generated Python bundle, run `python scripts/python/bundle.py --check` with internet access or follow the [offline instructions](../scripts/python/README.md).
+Run the project checks after building the app. The Swift checks cover command parsing, punctuation, unsupported input and app resolution. The app discovery test reads local app names without opening them. Browser tests simulate the Swift bridge and model replies, so they can run without the model. They cover dictation review, opt-in sending, stale events, permission errors, spoken replies and Orbit drafts. They exercise idle startup, unsent drafts, quizzes, hints, interruption and retry, chat deletion, the actual MicroPython worker and interactive HTML previews. To check the generated Python bundle, run `python scripts/python/bundle.py --check` with internet access or follow the [offline instructions](../scripts/python/README.md).
 
 Before shipping a build, also check the native app. Launch it offline, wait without sending a message and confirm the conversation stays empty. Send a short maths problem, interrupt a longer answer and try again. Open **Code → Try Star Catch**, score a point, restart and stop. Quit and reopen the app to verify local history. These manual checks cover native behaviour that the browser tests simulate.
 

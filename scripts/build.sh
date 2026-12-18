@@ -39,6 +39,25 @@ download() {
     fi
 }
 
+# Pin the native Freefall libraries. No external agent process or cloud provider.
+freefall_rev=67d375713405aab12cea4bc5eadab121d822af71
+freefall_sha=610b2b115532f8505d6ded6236ee02cfb08aa01fb0e1cf83bee3fc30f3a61d9e
+freefall_dir=".build/freefall-$freefall_rev"
+download "https://codeload.github.com/walidboulanouar/freefall/tar.gz/$freefall_rev" "$freefall_dir.tar.gz"
+printf '%s  %s\n' "$freefall_sha" "$freefall_dir.tar.gz" | shasum -a 256 --check ||
+    fail "Freefall archive failed verification."
+if [[ ! -d "$freefall_dir/app" ]]; then
+    tar -xzf "$freefall_dir.tar.gz" -C .build
+fi
+xcrun swift build --package-path "$freefall_dir/app" --target FreefallClient -c release -j "${JOBS:-4}"
+ff="$freefall_dir/app/.build/out/Products/Release"
+if [[ -f "$ff/FreefallClient.o" ]]; then
+    freefall=(-I "$ff" "$ff/FreefallCore.o" "$ff/FreefallClient.o")
+else
+    ff="$freefall_dir/app/.build/release"
+    freefall=(-I "$ff/Modules" "$ff/FreefallCore.build/"*.o "$ff/FreefallClient.build/"*.o)
+fi
+
 tag=b13413
 archive=".build/llama-$tag.tar.gz"
 source_dir=".build/llama.cpp-$tag"
@@ -77,10 +96,12 @@ xcrun clang++ -std=c++17 -O3 -I "$source_dir/include" -I "$source_dir/ggml/inclu
     -c Sources/Engine.cpp -o .build/Engine.o
 ggml="$build_dir/ggml/src"
 xcrun swiftc -swift-version 5 -O -import-objc-header Sources/Engine.h \
-    Sources/main.swift Sources/GamePreview.swift Sources/Voice.swift Sources/OrbitCommand.swift Sources/OrbitApps.swift Sources/OrbitPointer.swift Sources/Orbit.swift .build/Engine.o \
+    "${freefall[@]}" -Xlinker -dead_strip \
+    -framework ScreenCaptureKit -framework Carbon -framework CoreAudio -framework AudioToolbox -framework ServiceManagement \
+    Sources/main.swift Sources/GamePreview.swift Sources/Voice.swift Sources/OrbitCommand.swift Sources/OrbitFreefall.swift Sources/OrbitProject.swift Sources/OrbitBrain.swift Sources/OrbitApps.swift Sources/OrbitPointer.swift Sources/Orbit.swift .build/Engine.o \
     "$build_dir/src/libllama.a" "$ggml/libggml.a" "$ggml/libggml-base.a" \
     "$ggml/libggml-cpu.a" "$ggml/ggml-blas/libggml-blas.a" "$ggml/ggml-metal/libggml-metal.a" \
-    -lc++ -framework Metal -framework MetalKit -framework Accelerate -framework Speech -framework AVFoundation -framework ApplicationServices -o "$contents/MacOS/Saryu"
+    -lc++ -framework Metal -framework MetalKit -framework Accelerate -framework JavaScriptCore -framework Speech -framework AVFoundation -framework ApplicationServices -o "$contents/MacOS/Saryu"
 
 cp Resources/Info.plist "$contents/"
 cp -R Resources/web Resources/licenses "$contents/Resources/"

@@ -80,6 +80,9 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
   private var expiry: Timer?
   private let pointer = OrbitPointer()
   private let destination = NSButton()
+  private let inspectControls = NSButton(title: "Show controls", target: nil, action: nil)
+  private let controlPicker = NSPopUpButton(frame: .zero, pullsDown: true)
+  private var controlActions: [() -> Void] = []
   private let handsFree = NSButton(checkboxWithTitle: "Keep listening", target: nil, action: nil)
   private let language = NSPopUpButton()
   private let micState = NSTextField(labelWithString: "Ready")
@@ -98,7 +101,7 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
   private var retryText: String?
   private let retry = NSButton(title: "Insert draft", target: nil, action: nil)
   private let help =
-    "Try “VS Code me Python calculator banao”, “In Notes create a new note” or “Safari me gravity search karo”. Stop cancels the task."
+    "Try “Calculator kholo”, then Show controls to preview a button. Or say “In Notes create a new note”. Stop cancels the task."
 
   init(voice: Voice, onDraft: @escaping (String, String) -> Void) {
     self.voice = voice
@@ -152,7 +155,15 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     choose.controlSize = .small
     let spacer = NSView()
     spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-    let options = NSStackView(views: [language, handsFree, spacer, micState, choose])
+    inspectControls.controlSize = .small
+    inspectControls.target = self
+    inspectControls.action = #selector(showControls)
+    controlPicker.controlSize = .small
+    controlPicker.setAccessibilityLabel("Choose a numbered control")
+    controlPicker.isHidden = true
+    let options = NSStackView(views: [
+      language, handsFree, spacer, micState, inspectControls, controlPicker, choose,
+    ])
     options.spacing = 12
     options.alignment = .centerY
     destination.bezelStyle = .rounded
@@ -228,7 +239,34 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
   func windowWillClose(_ notification: Notification) { stop() }
   func close() { panel.close() }
 
+  private func resetControlPicker() {
+    controlActions.removeAll()
+    controlPicker.removeAllItems()
+    controlPicker.isHidden = true
+    inspectControls.isHidden = false
+  }
+
+  @objc private func showControls() {
+    guard !working, !listening, !moving, pending == nil, folderQuestion == nil,
+      detailQuestion == nil else { return }
+    session = UUID()
+    continuous = false
+    resume?.invalidate()
+    clearPending()
+    interact(.inspect)
+  }
+
+  @objc private func pickControl(_ item: NSMenuItem) {
+    guard !working, !listening, !moving, pending == nil,
+      controlActions.indices.contains(item.tag)
+    else { return }
+    let action = controlActions[item.tag]
+    clearPending()
+    action()
+  }
+
   private func clearPending() {
+    resetControlPicker()
     expiry?.invalidate()
     pending = nil
     go.title = "Run"
@@ -377,6 +415,7 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     status.stringValue = detail + "  Choose Confirm or Stop."
     pending = action
     go.title = "Confirm"
+    nextTurn()
     expiry = Timer.scheduledTimer(withTimeInterval: 18, repeats: false) { [weak self] _ in
       self?.clearPending()
       self?.status.stringValue = "Confirmation expired."
@@ -682,7 +721,7 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     }
   }
 
-  private func interact(_ command: OrbitCommand) {
+  private func interact(_ command: OrbitCommand, completed: (() -> Void)? = nil) {
     guard let front = NSWorkspace.shared.frontmostApplication,
       front.processIdentifier != ProcessInfo.processInfo.processIdentifier
     else {
@@ -700,14 +739,16 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     let pid = front.processIdentifier
     let root = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(root, 0.18)
-    guard let window: AXUIElement = attribute(root, kAXFocusedWindowAttribute) else {
-      status.stringValue = "No accessible window in " + name
+    func currentWindow() -> AXUIElement? {
+      guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return nil }
+      return attribute(root, kAXFocusedWindowAttribute) ?? attribute(root, kAXMainWindowAttribute)
+    }
+    guard let window = currentWindow() else {
+      status.stringValue = "No accessible window in " + name + ". Focus its window and retry."
       return
     }
     func sameWindow() -> Bool {
-      guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
-        let current: AXUIElement = attribute(root, kAXFocusedWindowAttribute)
-      else { return false }
+      guard let current = currentWindow() else { return false }
       return CFEqual(current, window)
     }
     switch command {
@@ -755,6 +796,7 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
           }
           self.status.stringValue =
             result == .success ? "Text inserted." : "The app declined the edit."
+          if result == .success { completed?() }
         }
       } else {
         guard let value: String = attribute(focused, kAXSelectedTextAttribute), !value.isEmpty
@@ -787,6 +829,7 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         {
           if let rect = bounds(bar) { move(CGPoint(x: rect.midX, y: rect.midY)) }
           status.stringValue = next == v.doubleValue ? "At the edge." : "Scrolled in " + name
+          if next != v.doubleValue { completed?() }
           return
         }
       }
@@ -809,57 +852,104 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         let title = label(item)
         if !title.isEmpty { controls.append((title, item)) }
       }
-      let query: String
-      switch command {
-      case .click(let q), .highlight(let q): query = q
-      default:
-        status.stringValue =
-          controls.isEmpty
-          ? "No named controls found in " + name
-          : name + "  ·  " + controls.prefix(12).map { $0.0 }.joined(separator: "  ·  ")
-        return
+      func check(_ title: String, _ target: AXUIElement) -> Bool {
+        guard sameWindow(), label(target) == title, !isPrivate(target),
+          let owner: AXUIElement = attribute(target, kAXWindowAttribute), CFEqual(owner, window),
+          attribute(target, kAXEnabledAttribute) ?? false,
+          let rect = bounds(target), rect.intersects(frame)
+        else { return false }
+        return true
       }
-      var matches = controls.filter { $0.0.caseInsensitiveCompare(query) == .orderedSame }
-      if matches.isEmpty {
-        matches = controls.filter { $0.0.localizedCaseInsensitiveContains(query) }
-      }
-      guard matches.count == 1, let (title, target) = matches.first, sameWindow() else {
-        status.stringValue =
-          matches.count > 1
-          ? "Several matches. Use a more specific name." : "No matching control. Try Show controls."
-        return
-      }
-      outline(target)
-      if case .click = command {
-        propose("Click “" + title + "” in " + name + "?") { [weak self] in
-          guard let self else { return }
-          guard sameWindow(), label(target) == title, !isPrivate(target),
-            let owner: AXUIElement = attribute(target, kAXWindowAttribute), CFEqual(owner, window),
-            attribute(target, kAXEnabledAttribute) ?? false
-          else {
-            self.status.stringValue = "The control changed or is disabled. Ask again."
-            return
-          }
-          guard let rect = bounds(target) else {
-            self.status.stringValue = "The control is no longer visible."
+
+      let previewClick: (String, AXUIElement) -> Void = { [weak self] title, target in
+        guard let self else { return }
+        guard check(title, target), let rect = bounds(target) else {
+          self.status.stringValue = "Target changed or is disabled. Choose Show controls again."
+          return
+        }
+        self.outline(target)
+        self.propose("Click “" + title + "” in " + name + "?") { [weak self] in
+          guard let self, check(title, target) else {
+            self?.status.stringValue = "Target changed. Nothing clicked."
             return
           }
           self.move(CGPoint(x: rect.midX, y: rect.midY), click: true) { [weak self] in
             guard let self else { return }
-            guard sameWindow(), label(target) == title, bounds(target) == rect, !isPrivate(target),
-              attribute(target, kAXEnabledAttribute) ?? false
-            else {
-              self.status.stringValue = "Target changed. Click cancelled."
+            guard check(title, target), bounds(target) == rect else {
+              self.status.stringValue = "Target changed. Nothing clicked."
               return
             }
             let result = AXUIElementPerformAction(target, kAXPressAction as CFString)
             self.status.stringValue =
               result == .success ? "Pressed " + title : "This control does not accept clicks."
+            if result == .success { completed?() }
           }
         }
+      }
+
+      func presentControls(_ candidates: [(String, AXUIElement)]) {
+        resetControlPicker()
+        // Some native controls list a role and label but do not advertise actions
+        // during discovery. Use the visible roles here; validation is strict on selection.
+        let selectable = candidates.filter { (_, target) in
+          let role: String = attribute(target, kAXRoleAttribute) ?? ""
+          let enabled: Bool? = attribute(target, kAXEnabledAttribute)
+          return role != kAXTextFieldRole && enabled != false && !isPrivate(target)
+        }
+        guard !selectable.isEmpty else {
+          status.stringValue = "No available buttons in " + name + ". Focus its window and retry."
+          return
+        }
+        // Hold the exact inspected element, never re-match a duplicate label on selection.
+        // The numbered menu only previews; an explicit confirmation performs the action.
+        continuous = false
+        resume?.invalidate()
+        let turn = session
+        controlPicker.addItem(withTitle: "Choose control…")
+        controlPicker.item(at: 0)?.tag = -1
+        for (index, entry) in selectable.prefix(24).enumerated() {
+          let (title, target) = entry
+          let clean = title.components(separatedBy: .newlines).joined(separator: " ")
+          controlPicker.addItem(withTitle: String(index + 1) + ". " + String(clean.prefix(56)))
+          controlPicker.lastItem?.tag = index
+          controlPicker.lastItem?.target = self
+          controlPicker.lastItem?.action = #selector(pickControl(_:))
+          controlActions.append { [weak self] in
+            guard let self, self.session == turn else { return }
+            previewClick(title, target)
+          }
+        }
+        inspectControls.isHidden = true
+        controlPicker.isHidden = false
+        status.stringValue = name + ": " + String(controlActions.count)
+          + " controls. Choose one to preview. Nothing is clicked until you confirm."
+      }
+
+      let query: String
+      switch command {
+      case .click(let q), .highlight(let q): query = q
+      default:
+        presentControls(controls)
+        return
+      }
+      let matches = OrbitControlMatch.indices(for: query, in: controls.map { $0.0 })
+        .map { controls[$0] }
+      guard matches.count == 1, let (title, target) = matches.first, sameWindow() else {
+        presentControls(matches.isEmpty ? controls : matches)
+        if !controlActions.isEmpty {
+          status.stringValue = matches.count > 1
+            ? "Several matches. Choose the exact control to preview."
+            : "No exact match. Choose a visible control to preview."
+        }
+        return
+      }
+      if case .click = command {
+        previewClick(title, target)
       } else {
+        outline(target)
         if let rect = bounds(target) { move(CGPoint(x: rect.midX, y: rect.midY)) }
         status.stringValue = "Highlighted " + title
+        completed?()
       }
     default: break
     }
@@ -1114,10 +1204,14 @@ extension Orbit {
     interact(.type(text))
   }
 
-  private func performTask(_ task: String, app: NSRunningApplication) {
+  private func performTask(_ task: String, app: NSRunningApplication, allowSequence: Bool = true, completed: (() -> Void)? = nil) {
     let target = app.localizedName ?? "App"
     let clean = task.trimmingCharacters(in: .whitespacesAndNewlines)
     let id = session
+    if completed == nil, app.bundleIdentifier == "com.spotify.client", let request = OrbitSpotifyRequest.parse(clean) {
+      spotifySearch(request, app: app)
+      return
+    }
     if OrbitCommand.codingEditor(target) || app.bundleIdentifier == "com.microsoft.VSCode",
       OrbitCommand.codingRequest(clean)
     {
@@ -1125,14 +1219,20 @@ extension Orbit {
         app.bundleIdentifier == "com.microsoft.VSCode" ? "VS Code" : target, task: clean)
       return
     }
-    if OrbitFreefall.steps(clean).count > 1 {
-      plan(clean, app: app, completed: [])
+    let steps = OrbitFreefall.steps(clean)
+    if allowSequence && steps.count > 1 {
+      guard steps.count <= 5 else {
+        finishJob("Orbit can handle five steps at a time. Split this request into shorter commands.")
+        return
+      }
+      runSequence(steps, index: 0, app: app)
       return
     }
+
     let command = OrbitCommand.parse(clean)
     switch command {
     case .read, .explain, .inspect, .scroll, .highlight, .click:
-      interact(command)
+      interact(command, completed: completed)
       return
     case .search(let query, let youtube):
       if [
@@ -1142,10 +1242,10 @@ extension Orbit {
         search(query, youtube: youtube, browser: app.bundleURL)
         return
       }
-    case .type(let text) where !isWriting(clean):
+    case .type(let text) where completed != nil || !isWriting(clean):
       retryText = text
       retry.isHidden = false
-      insertDraft()
+      interact(.type(text), completed: completed)
       return
     default: break
     }
@@ -1169,10 +1269,33 @@ extension Orbit {
       }
       return
     }
-    plan(task, app: app, completed: [])
+    plan(task, app: app, completed: [], next: completed)
   }
 
-  private func plan(_ task: String, app: NSRunningApplication, completed: [String]) {
+  private func runSequence(_ tasks: [String], index: Int, app: NSRunningApplication) {
+    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier,
+      !app.isTerminated else {
+      finishJob("The active app changed. Orbit stopped before step \(index + 1).")
+      return
+    }
+    performTask(tasks[index], app: app, allowSequence: false) { [weak self] in
+      guard let self else { return }
+      let turn = self.session
+      if index == tasks.count - 1 {
+        self.finishJob("Completed \(tasks.count) steps in \(app.localizedName ?? "the app").")
+        return
+      }
+      self.setWorking(true)
+      self.status.stringValue = "Step \(index + 1) completed. Preparing step \(index + 2)…"
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+        guard let self, self.session == turn else { return }
+        self.setWorking(false)
+        self.runSequence(tasks, index: index + 1, app: app)
+      }
+    }
+  }
+
+  private func plan(_ task: String, app: NSRunningApplication, completed: [String], next: (() -> Void)?) {
     guard !app.isTerminated,
       NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier,
       app.processIdentifier != ProcessInfo.processInfo.processIdentifier
@@ -1195,7 +1318,6 @@ extension Orbit {
       id: 0, x: screen.minX, y: main.frame.maxY - screen.maxY, widthPt: screen.width,
       heightPt: screen.height, scale: 1)
     let mapping = Mapping(shotW: Int(screen.width), shotH: Int(screen.height), display: display)
-    continuous = false
     setWorking(true)
     let id = session
     let name = app.localizedName ?? "App"
@@ -1217,19 +1339,18 @@ extension Orbit {
         self.status.stringValue =
           "Planning step \(completed.count+1) in \(name)…\n" + String(task.prefix(85))
         self.controllerPlan(
-          prompt: prompt, entries: entries, task: task, app: app, completed: completed)
+          prompt: prompt, entries: entries, task: task, app: app, completed: completed, next: next)
       }
     }
   }
 
   private func controllerPlan(
     prompt: String, entries: [OrbitFreefall.Entry], task: String, app: NSRunningApplication,
-    completed: [String]
+    completed: [String], next: (() -> Void)?
   ) {
     let id = session
-    let steps = OrbitFreefall.steps(task)
     let matching = OrbitFreefall.match(
-      steps[0],
+      task,
       controls: entries.compactMap { item -> (Int, String)? in
         guard let n = item.info.n, !AXNode.textRoles.contains(item.info.role) else { return nil }
         return (n, OrbitFreefall.name(item.info))
@@ -1251,6 +1372,7 @@ extension Orbit {
           completed.isEmpty
             ? "No steps taken. Try naming the button or field."
             : "Completed \(completed.count) steps. Check the result in the app.")
+        if !completed.isEmpty { next?() }
         return
       case .press(let n):
         number = n
@@ -1262,7 +1384,7 @@ extension Orbit {
         number = n
         verb = "Insert “" + String(text.prefix(65)) + "” in"
       case .blocked:
-        self.finishJob("No matching step. Say Show controls or name a specific button.")
+        self.finishJob("No unique control for “" + String(task.prefix(72)) + "”. Choose Show controls to pick one.")
         return
       }
       guard let entry = entries.first(where: { $0.info.n == number }),
@@ -1275,7 +1397,7 @@ extension Orbit {
       let label = OrbitFreefall.name(entry.info)
       let description = verb + " “" + label + "”"
       guard !completed.contains(description) else {
-        self.finishJob("That step already ran. Stopped before repeating it.")
+        self.finishJob("Already performed " + description + ". Check the result in the app.")
         return
       }
       if case .insert(_, let text) = choice {
@@ -1315,8 +1437,9 @@ extension Orbit {
             self.finishJob("The app declined this action.")
             return
           }
-          if matching != nil && steps.count == 1 {
+          if matching != nil {
             self.finishJob("Completed in " + (app.localizedName ?? "app") + ". " + description)
+            next?()
             return
           }
           let turn = self.session
@@ -1324,18 +1447,7 @@ extension Orbit {
           self.status.stringValue = "Checking the next step…"
           DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
             guard let self, self.session == turn else { return }
-            if matching != nil && steps.count > 1 {
-              self.setWorking(false)
-              guard !app.isTerminated,
-                NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
-              else {
-                self.finishJob("App changed. Next step cancelled.")
-                return
-              }
-              self.performTask(steps[1], app: app)
-            } else {
-              self.plan(task, app: app, completed: completed + [description])
-            }
+            self.plan(task, app: app, completed: completed + [description], next: next)
           }
         }
       }
@@ -1345,5 +1457,228 @@ extension Orbit {
     } else {
       controller.generateOrbit(OrbitFreefall.instruction, prompt, maxBytes: 180, done: handle)
     }
+  }
+}
+
+
+extension Orbit {
+  private func spotifySearch(_ request: OrbitSpotifyRequest, app: NSRunningApplication) {
+    let pid = app.processIdentifier
+    let root = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(root, 0.18)
+
+    func window() -> AXUIElement? {
+      guard !app.isTerminated, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+      else { return nil }
+      return attribute(root, kAXFocusedWindowAttribute) ?? attribute(root, kAXMainWindowAttribute)
+    }
+
+    func searchField() -> AXUIElement? {
+      guard window() != nil, let field: AXUIElement = attribute(root, kAXFocusedUIElementAttribute),
+        !isPrivate(field)
+      else { return nil }
+      let role: String = attribute(field, kAXRoleAttribute) ?? ""
+      let hint: String = attribute(field, "AXPlaceholderValue") ?? ""
+      let words = (label(field) + " " + hint).lowercased()
+      guard [kAXComboBoxRole, kAXTextFieldRole].contains(role),
+        words.contains("what do you want to play") || words.contains("search")
+      else { return nil }
+      return field
+    }
+
+    func key(_ code: CGKeyCode) {
+      for pressed in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: pressed)
+        event?.flags = .maskCommand
+        event?.post(tap: .cghidEventTap)
+      }
+    }
+
+    func findPlay(_ turn: UUID, attempts: Int = 12) {
+      guard session == turn else { return }
+      guard let w = window(), let field = searchField(),
+        let actual: String = attribute(field, kAXValueAttribute),
+        OrbitSpotifyRequest.key(actual) == OrbitSpotifyRequest.key(request.query)
+      else {
+        finishJob("Spotify changed focus or the query. Nothing played.")
+        return
+      }
+      let hits = visibleElements(w).filter { item in
+        let role: String = attribute(item, kAXRoleAttribute) ?? ""
+        return role == kAXButtonRole && !isPrivate(item)
+          && OrbitSpotifyRequest.isPlayLabel(label(item), for: request.query)
+          && (attribute(item, kAXEnabledAttribute) ?? true)
+          && bounds(item) != nil
+      }
+      if hits.count == 1, let hit = hits.first {
+        let title = label(hit)
+        setWorking(false)
+        outline(hit)
+        propose("Play “" + request.query + "” in Spotify?") { [weak self] in
+          guard let self, let current = window(), CFEqual(current, w), !isPrivate(hit),
+            label(hit) == title, (attribute(hit, kAXEnabledAttribute) ?? true)
+          else {
+            self?.finishJob("Spotify’s result changed. Nothing played.")
+            return
+          }
+          // Re-resolve the control within the current window before using it.
+          guard visibleElements(current).contains(where: { CFEqual($0, hit) }),
+            let currentField = searchField(),
+            let actual: String = attribute(currentField, kAXValueAttribute),
+            OrbitSpotifyRequest.key(actual) == OrbitSpotifyRequest.key(request.query)
+          else {
+            self.finishJob("Spotify’s result changed. Nothing played.")
+            return
+          }
+          let result = AXUIElementPerformAction(hit, kAXPressAction as CFString)
+          self.finishJob(result == .success
+            ? "Pressed Play for “" + request.query + "” in Spotify."
+            : "Spotify declined Play. Choose the result in Spotify to continue.")
+        }
+        return
+      }
+      if hits.count > 1 {
+        finishJob("Several exact Spotify results. Choose the version you want in Spotify.")
+        return
+      }
+      guard attempts > 0 else {
+        finishJob("Search is ready for “" + request.query + "”. No exact Play button was found.")
+        return
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+        guard let self, self.session == turn else { return }
+        findPlay(turn, attempts: attempts - 1)
+      }
+    }
+
+    func insertQuery(_ turn: UUID, attempts: Int = 14) {
+      guard session == turn else { return }
+      guard let w = window() else {
+        finishJob("Spotify lost focus. Nothing typed.")
+        return
+      }
+      if let field = searchField() {
+        let board = NSPasteboard.general
+        let previous = (board.pasteboardItems ?? []).map { item in
+          item.types.compactMap { type in item.data(forType: type).map { (type, $0) } }
+        }
+        func restore(_ stamp: Int) {
+          // Do not overwrite anything copied by the person during the operation.
+          guard board.changeCount == stamp else { return }
+          let items = previous.map { pairs -> NSPasteboardItem in
+            let item = NSPasteboardItem()
+            for (type, data) in pairs { item.setData(data, forType: type) }
+            return item
+          }
+          board.clearContents()
+          if !items.isEmpty { board.writeObjects(items) }
+        }
+
+        board.clearContents()
+        guard board.setString(request.query, forType: .string) else {
+          restore(board.changeCount)
+          finishJob("Could not prepare the Spotify search text.")
+          return
+        }
+        let stamp = board.changeCount
+        func targetIsCurrent() -> Bool {
+          guard let current = window(), CFEqual(w, current), let box = searchField()
+          else { return false }
+          return CFEqual(box, field)
+        }
+
+        func verifyPaste(_ remaining: Int) {
+          guard session == turn else { restore(stamp); return }
+          guard targetIsCurrent() else {
+            restore(stamp)
+            finishJob("Spotify changed focus. Nothing played.")
+            return
+          }
+          if let actual: String = attribute(field, kAXValueAttribute),
+            OrbitSpotifyRequest.key(actual) == OrbitSpotifyRequest.key(request.query)
+          {
+            restore(stamp)
+            if request.play {
+              status.stringValue = "Looking for “" + request.query + "” in Spotify…"
+              findPlay(turn)
+            } else {
+              finishJob("Searched Spotify for “" + request.query + "”.")
+            }
+          } else if remaining == 0 || board.changeCount != stamp {
+            restore(stamp)
+            finishJob("Spotify did not show the query. Nothing played.")
+          } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+              verifyPaste(remaining - 1)
+            }
+          }
+        }
+        key(0) // Command-A while Spotify's confirmed search field is focused.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+          guard let self, self.session == turn else { restore(stamp); return }
+          guard board.changeCount == stamp, board.string(forType: .string) == request.query,
+            targetIsCurrent()
+          else {
+            restore(stamp)
+            self.finishJob("Spotify focus or clipboard changed. Nothing pasted.")
+            return
+          }
+          key(9) // Command-V triggers Spotify's actual text input handler.
+          verifyPaste(22)
+        }
+        return
+      }
+      guard attempts > 0 else {
+        finishJob("Spotify’s search field didn’t focus. Nothing typed.")
+        return
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+        guard let self, self.session == turn else { return }
+        insertQuery(turn, attempts: attempts - 1)
+      }
+    }
+
+    guard AXIsProcessTrusted() else {
+      status.stringValue = "Allow Saryu AI in Accessibility, then retry the Spotify command."
+      return
+    }
+    let initial = session
+    func prepare(_ attempts: Int = 16) {
+      guard session == initial else { return }
+      if let w = window(), let search = visibleElements(w).first(where: {
+        let role: String = attribute($0, kAXRoleAttribute) ?? ""
+        return role == kAXButtonRole && OrbitSpotifyRequest.key(label($0)) == "search"
+          && !isPrivate($0)
+      }) {
+        setWorking(false)
+        outline(search)
+        propose("Search Spotify for “" + request.query + "”?") { [weak self] in
+          guard let self else { return }
+          guard let current = window(), CFEqual(w, current), !isPrivate(search),
+            OrbitSpotifyRequest.key(label(search)) == "search",
+            visibleElements(current).contains(where: { CFEqual($0, search) }),
+            AXUIElementPerformAction(search, kAXPressAction as CFString) == .success
+          else {
+            self.finishJob("Spotify’s Search control changed. Nothing typed.")
+            return
+          }
+          self.setWorking(true)
+          insertQuery(self.session)
+        }
+        return
+      }
+      guard attempts > 0 else {
+        finishJob("Spotify’s Search button wasn’t available. Open its window and retry.")
+        return
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
+        guard let self, self.session == initial else { return }
+        prepare(attempts - 1)
+      }
+    }
+    continuous = false
+    setWorking(true)
+    status.stringValue = "Waiting for Spotify’s Search button…"
+    prepare()
   }
 }

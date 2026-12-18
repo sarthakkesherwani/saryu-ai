@@ -15,6 +15,10 @@ struct OrbitTests {
       ("क्रोम खोल दो", .open("क्रोम")), ("Chrome ko open karo", .open("Chrome")),
       ("Click on the New Tab", .click("New Tab")), ("Reload pe click karo", .click("Reload")),
       ("Open Safari and show controls", .then("Safari", .inspect)),
+      ("Open Notes and click File then click New Note",
+       .then("Notes", .task("click File then click New Note"))),
+      ("Open TextEdit and type I will read and click later",
+       .then("TextEdit", .type("I will read and click later"))),
       ("Open Safari and search for planets", .then("Safari", .search("planets", youtube: false))),
       ("Safari kholo aur YouTube kholo", .then("Safari", .open("YouTube"))),
       ("Open TextEdit and type Good morning", .then("TextEdit", .type("Good morning"))),
@@ -44,6 +48,35 @@ struct OrbitTests {
     for (text, expected) in cases {
       precondition(OrbitCommand.parse(text) == expected, "Unexpected parse: " + text)
     }
-    print("Passed \(cases.count) Orbit command checks.")
+    let controlCases: [(String, [String], [Int])] = [
+      ("Mode", ["Show Sidebar", "Mode"], [1]),
+      ("Mode button", ["Show Sidebar", "Mode"], [1]),
+      ("MODE BUTTON", ["Mode"], [0]),
+      ("Mode बटन", ["Mode"], [0]),
+      ("Mode button", ["Mode", "Mode Button"], [1]),
+      ("Mode button", ["Mode", "mode"], [0, 1]),
+      ("Mode button", ["Scientific Mode", "Programmer Mode"], []),
+      ("  ", ["Mode"], []),
+      ("Sidebar", ["Show Sidebar", "Mode"], [0]),
+    ]
+    for (query, controls, expected) in controlCases {
+      precondition(OrbitControlMatch.indices(for: query, in: controls) == expected,
+        "Unexpected control match: " + query)
+    }
+    let spotifyCases: [(String, OrbitSpotifyRequest?)] = [
+      ("search for Iktara and play it", .init(query: "Iktara", play: true)),
+      ("play Ilahi please", .init(query: "Ilahi", play: true)),
+      ("Iktara play karo", .init(query: "Iktara", play: true)),
+      ("search for Kun Faya Kun", .init(query: "Kun Faya Kun", play: false)),
+      ("Ilahi search karo", .init(query: "Ilahi", play: false)),
+      ("play music", nil), ("show controls", nil), ("play !!!", nil),
+    ]
+    for (text, expected) in spotifyCases {
+      precondition(OrbitSpotifyRequest.parse(text) == expected, "Unexpected Spotify parse: " + text)
+    }
+    precondition(OrbitSpotifyRequest.isPlayLabel("Play Iktara", for: "Iktara"))
+    precondition(!OrbitSpotifyRequest.isPlayLabel("Play Iktara - Male Version", for: "Iktara"))
+    precondition(!OrbitSpotifyRequest.isPlayLabel("Play", for: "Iktara"))
+    print("Passed \(cases.count) Orbit command checks and \(controlCases.count) control matches and 11 Spotify checks.")
   }
 }

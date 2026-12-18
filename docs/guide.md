@@ -53,6 +53,8 @@ To try a selection, open Orbit, switch to TextEdit and select a sentence. In the
 
 Orbit recognises common commands directly. For other tasks it can ask Saryu’s local model to pick actions from the front app’s accessible controls. It does not take screenshots. Avoid selecting private information. For named controls, typing and online searches, choose **Confirm** or say “Confirm” within 18 seconds. Choose **Stop** to cancel. The target must still be available when you confirm.
 
+On Windows, press **Ctrl+Shift+O**. Try `Show controls in Calculator`, followed by `In Calculator click Seven` using the exact label Orbit reports. The Windows build currently handles one in-app action at a time.
+
 ## Projects and in-app tasks
 
 ### Start a coding project
@@ -65,11 +67,15 @@ Use Python, plain JavaScript or standalone HTML for these single-file projects. 
 
 ### Give another app a task
 
-- `In Notes create a new note` asks Orbit to find the relevant control. Review the proposed action and click **Confirm** or say “Confirm”. Orbit checks the target again, performs the action and reads the updated controls. It stops after five steps or when the model can’t identify a next step.
+- `In Notes create a new note` asks Orbit to find the relevant control. Review it and click **Confirm** or say “Confirm”. Orbit checks the target again before taking the action.
+- On macOS, use **then** to chain up to five steps. Try `In Notes click New Note then type Revision for Friday`. Orbit waits for each action to succeed and checks the app again before advancing. Confirm the next control when asked.
+- On macOS, `Spotify me [song name] search karo` searches Spotify after confirmation. For `Spotify me play [song name]`, Orbit asks before playing a uniquely matched result. If several versions match, choose the one you want in Spotify.
 - `TextEdit mein poem likho` creates a text draft using the same folder choice. For another writing app, review the proposed destination. If there is no editable field, focus a supported text field and choose **Insert draft**.
 - `Safari me gravity search karo` opens Safari and asks before sending the search. `In Calculator click 7` targets the named control directly.
 
 For controls inside another app, enable **Saryu AI** in **System Settings → Privacy & Security → Accessibility**. A locally re-signed update may require you to enable the app again. Retry the command after granting permission. The permission belongs to Saryu AI. There is no separate Freefall app to authorise.
+
+With an app in front, choose **Show controls** in Orbit (or type the command) to browse its available buttons. Choose a numbered control to highlight it, then **Confirm** to press it or **Stop** to cancel. Orbit offers this picker when a click command has no unique match, and checks that the original app, window and control are still current before pressing.
 
 The integration uses Freefall’s native Mac libraries. The model sees a list of control roles and names from the active app. Screen video, microphone streaming to an outside service and cloud providers are disabled. Some games, custom canvases and protected fields expose no usable controls. If Orbit asks for a different target, try **Show controls**, name a specific button or take that step manually.
 

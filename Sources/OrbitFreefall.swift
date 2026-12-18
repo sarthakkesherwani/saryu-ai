@@ -98,19 +98,19 @@ enum OrbitFreefall {
   }
 
   static func steps(_ task: String) -> [String] {
+    // A dictation remainder is literal, even if it contains another verb.
     if task.range(
-      of: #"(?i)^(?:type|write|draft|insert|compose|likho|लिखो) "#, options: .regularExpression)
+      of: #"(?i)^(?:type|insert|write|draft|compose|likho|लिखो)\b"#, options: .regularExpression)
       != nil
     {
       return [task]
     }
-    guard
-      let split = task.range(
-        of:
-          #"(?i),? +(?:and then|then|and|aur phir|aur|phir|और फिर|और|फिर) +(?=type |write |draft |click |press |select |choose |create |add |likho |लिखो )"#,
-        options: .regularExpression)
-    else { return [task] }
-    return [String(task[..<split.lowerBound]), String(task[split.upperBound...])]
+    let separator =
+      #"(?i),?\s+(?:and then|then|and|aur phir|aur|phir|और फिर|और|फिर)\s+(?=(?:type|write|draft|insert|click|press|select|choose|create|add|scroll|highlight|focus|likho|लिखो)\s)"#
+    guard let split = task.range(of: separator, options: .regularExpression) else {
+      return [task]
+    }
+    return [String(task[..<split.lowerBound])] + steps(String(task[split.upperBound...]))
   }
 
   static let instruction = """
@@ -118,6 +118,6 @@ enum OrbitFreefall {
     Example request: open settings. Controls: #1 Back, #2 Preferences. Reply: click #2
     Example request: find a contact. Controls: #1 Search, #2 Add. Reply: focus #1
     For text: type #1 "exact text from user".
-    For finished tasks reply done. No suitable control: blocked. Do not repeat a step.
+    For finished tasks reply done. No suitable control: blocked. Do not repeat a step. If the same control was already invoked and the request was to invoke it once, reply done.
     """
 }

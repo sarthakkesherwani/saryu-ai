@@ -1,0 +1,52 @@
+{
+  "name": "saryu-ai",
+  "productName": "Saryu AI",
+  "version": "2.6.0",
+  "description": "Saryu AI for Windows",
+  "author": "Saryu AI",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test ../tests/windows.test.cjs",
+    "package:win": "electron-builder --win zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.saryu.study.windows",
+    "directories": {
+      "output": "../dist/windows"
+    },
+    "files": [
+      "*.cjs",
+      "*.ps1",
+      "*.json",
+      "!package-lock.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../Resources/web",
+        "to": "web"
+      },
+      {
+        "from": "../Resources/licenses",
+        "to": "licenses"
+      },
+      {
+        "from": "runtime",
+        "to": "runtime"
+      }
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "artifactName": "Saryu-AI-Windows-x64.${ext}"
+    },
+    "asarUnpack": [
+      "speech.ps1",
+      "controls.ps1"
+    ]
+  }
+}

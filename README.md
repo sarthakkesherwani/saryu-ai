@@ -1,11 +1,27 @@
 <p align="center"><img src="Resources/web/saryu.png" width="84" height="84" alt="Saryu AI waterfall"></p>
 
 <h1 align="center">Saryu AI</h1>
-<p align="center">An offline study and coding assistant for Apple silicon Macs.</p>
+<p align="center">An offline study and coding assistant for macOS and Windows.</p>
 
 Ask a question by voice or text, listen to explanations, practise with quizzes and hints, run Python, and preview HTML games. Use **Orbit** to open installed apps with a blue pointer, read selections and work with Mac controls. Saryu waits for you to send your question by default.
 
 ![The Saryu study screen with one prompt box, Study and Code tabs, and four study shortcuts](docs/saryu.png)
+
+## Run on Windows
+
+Use an x64 Windows 11 PC. Open the latest successful **Saryu Windows** build in GitHub Actions and download **Saryu-AI-Windows-x64** from Artifacts. Extract both ZIP layers, then run **Saryu AI.exe** from the extracted folder. Keep the whole folder together. The first launch offers a verified model download of about 1.3 GB. Game Preview and the Python editor work before the model is installed. The package is unsigned. [Windows builds](https://github.com/sarthakkesherwani/saryu-ai/actions/workflows/windows.yml)
+
+Windows includes Study, quizzes, hints, the Code workspace, Python, game previews, and Orbit commands for launching apps, searching, clicking named controls and creating small code projects. Voice uses installed Windows speech components. Use **Ctrl+Shift+O** for Orbit. [User guide](docs/guide.md)
+
+To build the same Windows ZIP locally, install Node.js 24 and Python 3, then run these commands from Git Bash.
+
+```sh
+bash scripts/get-windows-runtime.sh
+cd windows
+npm ci
+npm test
+npm run package:win
+```
 
 ## Build and open the Mac app
 

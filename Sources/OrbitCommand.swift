@@ -68,7 +68,11 @@ enum OrbitCommand: Equatable {
     {
       let detail = String(clean[split.upperBound...])
       let next = parseSingle(detail)
-      if codingEditor(first) && codingRequest(detail) { return .then(first, .task(detail)) }
+      if (codingEditor(first) && codingRequest(detail)) ||
+        (!detail.lowercased().hasPrefix("type ") && detail.range(of: #"(?i)\s+(?:and then|then|and|aur phir|aur|phir|और फिर|और|फिर)\s+(?:click|press|type|select|scroll|highlight|choose|create)\s"#,
+          options: .regularExpression) != nil) {
+        return .then(first, .task(detail))
+      }
       switch next {
       case .scroll, .highlight, .inspect, .click, .type, .search, .open:
         return .then(first, next)
@@ -189,5 +193,70 @@ enum OrbitCommand: Equatable {
     else { return nil }
     let value = input[range].trimmingCharacters(in: .whitespacesAndNewlines)
     return value.isEmpty || value.count > 1500 ? nil : value
+  }
+}
+
+/// Prefer the label as written, then allow a descriptive trailing “button”.
+/// Return every candidate at the winning tier so the caller can reject ambiguity.
+enum OrbitControlMatch {
+  static func indices(for query: String, in labels: [String]) -> [Int] {
+    let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !query.isEmpty else { return [] }
+
+    func exact(_ name: String) -> [Int] {
+      labels.indices.filter { labels[$0].caseInsensitiveCompare(name) == .orderedSame }
+    }
+
+    let literal = exact(query)
+    if !literal.isEmpty { return literal }
+
+    for suffix in [" button", " बटन"] where query.lowercased().hasSuffix(suffix) {
+      let name = query.dropLast(suffix.count).trimmingCharacters(in: .whitespacesAndNewlines)
+      if !name.isEmpty {
+        let named = exact(name)
+        if !named.isEmpty { return named }
+      }
+    }
+    return labels.indices.filter { labels[$0].localizedCaseInsensitiveContains(query) }
+  }
+}
+
+
+struct OrbitSpotifyRequest: Equatable {
+  let query: String
+  let play: Bool
+
+  static func key(_ text: String) -> String {
+    text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+      .joined(separator: " ")
+  }
+
+  static func isPlayLabel(_ label: String, for query: String) -> Bool {
+    key(label) == "play " + key(query)
+  }
+
+  // This parser is only called for commands explicitly addressed to Spotify.
+  static func parse(_ task: String) -> Self? {
+    let rules: [(String, Bool)] = [
+      (#"(?i)^search(?: for)? +(.+?) +(?:and then|and|aur phir|aur) +play(?: it)?$"#, true),
+      (#"(?i)^play +(.+?)(?: +(?:please|karo|kar do))?$"#, true),
+      (#"(?i)^(.+?) +(?:play karo|play kar do|chalao)$"#, true),
+      (#"(?i)^search(?: for)? +(.+)$"#, false),
+      (#"(?i)^(.+?) +(?:search karo|search kar do)$"#, false),
+    ]
+    let task = task.trimmingCharacters(in: .whitespacesAndNewlines)
+    for (pattern, play) in rules {
+      guard let re = try? NSRegularExpression(pattern: pattern),
+        let m = re.firstMatch(in: task, range: NSRange(task.startIndex..., in: task)),
+        let r = Range(m.range(at: 1), in: task)
+      else { continue }
+      let query = String(task[r]).trimmingCharacters(in: .whitespacesAndNewlines)
+      let lookup = key(query)
+      guard !lookup.isEmpty, query.count <= 120,
+        !["music", "song", "a song", "something", "it", "anything", "pause", "resume"].contains(lookup)
+      else { return nil }
+      return Self(query: query, play: play)
+    }
+    return nil
   }
 }

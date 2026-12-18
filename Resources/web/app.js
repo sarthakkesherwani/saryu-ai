@@ -42,7 +42,7 @@ document
   .querySelectorAll('[data-icon]')
   .forEach((b) => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)))
 const post = (action, data = {}) =>
-  window.webkit.messageHandlers.saryu.postMessage({ action, ...data })
+  (window.saryuHost ?? window.webkit.messageHandlers.saryu).postMessage({ action, ...data })
 const q = $('question'),
   thread = $('thread'),
   send = $('send'),
@@ -569,7 +569,7 @@ window.receive = (kindOfEvent, value) => {
   if (kindOfEvent === 'new' && !document.querySelector('dialog[open]')) show(null)
   if (kindOfEvent === 'ready') {
     ready = true
-    $('status').textContent = 'On this Mac'
+    $('status').textContent = typeof value === 'string' && value ? value : 'On this Mac'
     $('status').className = 'ok'
     controls()
   }
@@ -762,7 +762,7 @@ lab.onclose = () => {
 }
 initVoice()
 show(null)
-post('start')
+if (!window.saryuHost) post('start')
 matchMedia('(max-width:940px)').addEventListener('change', (e) => {
   if (e.matches && !aside.hidden) panel(false)
 })

@@ -1047,3 +1047,18 @@ button.danger:hover:enabled {
   .toolbar > button { padding: 6px; }
   .toolbar > button svg { display: none; }
 }
+
+#win-orbit { width: min(540px, calc(100vw - 32px)); }
+#win-orbit-form { gap: 8px; margin-top: 12px; }
+#win-orbit-form input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--field);
+  border-radius: 10px;
+  padding: 10px;
+}
+#win-orbit-status { min-height: 3em; overflow-wrap: anywhere; color: var(--secondary); }
+#win-orbit button, #win-model-download { padding: 8px 12px; }
+#win-orbit-voice svg { height: 18px; width: 18px; vertical-align: middle; }
+#status.setup { cursor: pointer; color: var(--blue); text-decoration: underline; }

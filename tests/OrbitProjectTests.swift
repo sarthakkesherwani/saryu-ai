@@ -43,6 +43,9 @@ struct OrbitProjectTests {
       ])
     precondition(OrbitFreefall.steps("type read and click next") == ["type read and click next"])
     precondition(OrbitFreefall.decision("#3", valid: [3]) == .press(3))
-    print("Passed 22 project and Freefall checks.")
+    precondition(
+      OrbitFreefall.steps("click New Note then click Body then type Here and now")
+        == ["click New Note", "click Body", "type Here and now"])
+    print("Passed 23 project and Freefall checks.")
   }
 }

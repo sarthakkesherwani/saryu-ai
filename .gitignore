@@ -25,3 +25,5 @@ __pycache__/
 *.py[cod]
 node_modules/
 test-results/
+
+/windows/runtime/

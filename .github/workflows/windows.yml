@@ -1,0 +1,45 @@
+name: Saryu Windows
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', 'Resources/web/**', 'scripts/get-windows-runtime.sh', 'tests/windows.test.cjs', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['windows/**', 'Resources/web/**', 'scripts/get-windows-runtime.sh', 'tests/windows.test.cjs', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash scripts/get-windows-runtime.sh
+      - run: npm ci
+        working-directory: windows
+      - run: npm test
+        working-directory: windows
+      - run: npm run package:win
+        working-directory: windows
+      - name: Smoke test the packaged app
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath "dist/windows/win-unpacked/Saryu AI.exe" -ArgumentList "--smoke-test" -PassThru
+          if (!$app.WaitForExit(90000)) {
+            $app.Kill()
+            throw "Saryu did not finish startup."
+          }
+          if ($app.ExitCode -ne 0) { throw "Saryu exited with code $($app.ExitCode)." }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Saryu-AI-Windows-x64
+          path: dist/windows/Saryu-AI-Windows-x64.zip
+          if-no-files-found: error

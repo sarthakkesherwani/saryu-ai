@@ -8,6 +8,13 @@ private final class OrbitPanel: NSPanel {
   override var canBecomeKey: Bool { true }
 }
 
+private final class OrbitStatusField: NSTextField {
+  var onChange: ((String) -> Void)?
+  override var stringValue: String {
+    didSet { if stringValue != oldValue { onChange?(stringValue) } }
+  }
+}
+
 private func attribute<T>(_ element: AXUIElement, _ key: String) -> T? {
   var value: CFTypeRef?
   guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success,
@@ -70,8 +77,11 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     styleMask: [.titled, .closable, .nonactivatingPanel, .fullSizeContentView],
     backing: .buffered, defer: false)
   private let input = NSTextField()
-  private let status = NSTextField(wrappingLabelWithString: "")
+  private let status = OrbitStatusField(wrappingLabelWithString: "")
   private let mic = NSButton()
+  private var remote = false
+  private var remoteStatus: ((String) -> Void)?
+  private var remoteProposal: (([String: Any]?) -> Void)?
   private let go = NSButton()
   private var hint: NSWindow?
   private var session = UUID()
@@ -226,7 +236,20 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
       .isActive = true
   }
 
+  func configureRemote(
+    status statusSink: @escaping (String) -> Void,
+    proposal proposalSink: @escaping ([String: Any]?) -> Void
+  ) {
+    remoteStatus = statusSink
+    remoteProposal = proposalSink
+    status.onChange = { [weak self] text in
+      guard let self, self.remote else { return }
+      self.remoteStatus?(text)
+    }
+  }
+
   func show(language code: String) {
+    remote = false
     language.selectItem(at: code == "hi-IN" ? 1 : 0)
     stop()
     if !panel.isVisible, let frame = NSScreen.main?.visibleFrame {
@@ -238,6 +261,69 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
   }
   func windowWillClose(_ notification: Notification) { stop() }
   func close() { panel.close() }
+
+  /// Runs a delivered voice instruction from the visual Orbit widget without showing the panel.
+  func runRemote(_ raw: String) {
+    let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.isEmpty else { return }
+    remote = true
+    let command = OrbitCommand.parse(text)
+    if command == .stop || command == .cancel {
+      stopRemote()
+      return
+    }
+    guard !working, !moving else {
+      status.stringValue = "Orbit is still working. Wait or choose Stop."
+      return
+    }
+    voice.stopReading()
+    if answerQuestion(text) { return }
+    resultFile.isHidden = true
+    retry.isHidden = true
+    session = UUID()
+    if let action = pending, command == .confirm {
+      clearPending()
+      action()
+      return
+    }
+    clearPending()
+    if command == .unknown {
+      if let active = NSWorkspace.shared.frontmostApplication,
+        active.processIdentifier != ProcessInfo.processInfo.processIdentifier
+      {
+        performTask(text, app: active)
+        return
+      }
+      status.stringValue = "I didn’t recognise that command. " + help
+      return
+    }
+    execute(command)
+  }
+
+  func confirmRemote(existing: Bool) {
+    remote = true
+    guard !working, !moving else { return }
+    if folderQuestion != nil {
+      if existing {
+        chooseFolder()
+      } else {
+        _ = answerQuestion("yes")
+      }
+      return
+    }
+    if let action = pending {
+      clearPending()
+      action()
+      return
+    }
+    status.stringValue = "No action waiting for confirmation."
+  }
+
+  func stopRemote() {
+    remote = true
+    stop()
+    remoteProposal?(nil)
+  }
 
   private func resetControlPicker() {
     controlActions.removeAll()
@@ -276,6 +362,7 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     launchAction = nil
     hint?.orderOut(nil)
     hint = nil
+    if remote { remoteProposal?(nil) }
   }
 
   @objc private func stop() {
@@ -415,6 +502,7 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     status.stringValue = detail + "  Choose Confirm or Stop."
     pending = action
     go.title = "Confirm"
+    if remote { remoteProposal?(["kind": "confirm", "label": detail]) }
     nextTurn()
     expiry = Timer.scheduledTimer(withTimeInterval: 18, repeats: false) { [weak self] _ in
       self?.clearPending()
@@ -522,6 +610,11 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
   }
 
   private func clickIcon(_ title: String, icon: NSImage?, action: @escaping () -> Void) {
+    guard panel.isVisible else {
+      status.stringValue = "Opening " + title + "…"
+      action()
+      return
+    }
     destination.isEnabled = true
     destination.title = "  " + title
     let smallIcon = icon?.copy() as? NSImage
@@ -651,7 +744,8 @@ final class Orbit: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         }
       }
     }
-    guard let target = dockItem(for: app.url), let rect = bounds(target) else {
+    guard !remote, panel.isVisible, let target = dockItem(for: app.url), let rect = bounds(target)
+    else {
       fallback()
       return
     }
@@ -967,6 +1061,7 @@ extension Orbit {
     resultFile.isHidden = true
     retry.isHidden = true
     retryText = nil
+    if remote { remoteProposal?(nil) }
   }
 
   private func setWorking(_ on: Bool) {
@@ -992,7 +1087,7 @@ extension Orbit {
     setWorking(false)
     status.stringValue = text
     input.placeholderString = "Open an app or give a command…"
-    panel.makeFirstResponder(input)
+    if panel.isVisible { panel.makeFirstResponder(input) }
   }
 
   @objc private func revealFile() {
@@ -1012,7 +1107,7 @@ extension Orbit {
     picker.canCreateDirectories = true
     picker.allowsMultipleSelection = false
     picker.prompt = "Use this folder"
-    picker.beginSheetModal(for: panel) { [weak self] response in
+    let chosen: (NSApplication.ModalResponse) -> Void = { [weak self] response in
       guard let self, self.session == id else { return }
       self.resetQuestions()
       guard response == .OK, let url = picker.url else {
@@ -1020,6 +1115,12 @@ extension Orbit {
         return
       }
       create(url)
+    }
+    if panel.isVisible {
+      picker.beginSheetModal(for: panel, completionHandler: chosen)
+    } else {
+      NSApp.activate(ignoringOtherApps: true)
+      picker.begin(completionHandler: chosen)
     }
   }
 
@@ -1062,7 +1163,7 @@ extension Orbit {
       detailQuestion = editor
       status.stringValue =
         "What should I build in \(editor)? Describe the program or paste the code."
-      panel.makeFirstResponder(input)
+      if panel.isVisible { panel.makeFirstResponder(input) }
       return
     }
     let name = ["वी एस कोड", "वीएस कोड"].contains(editor) ? "VS Code" : editor
@@ -1071,8 +1172,10 @@ extension Orbit {
       return
     }
     let project = OrbitProject(task, document: document)
-    status.stringValue =
+    let prompt =
       "Create a new folder for \(app.title)?\n~/Saryu Projects/\(project.name)/\(project.kind.file)\nSay Yes or choose an existing folder."
+    status.stringValue = prompt
+    if remote { remoteProposal?(["kind": "project", "label": prompt]) }
     go.title = "New folder"
     existing.isHidden = false
     folderQuestion = { [weak self] selected in
@@ -1082,7 +1185,7 @@ extension Orbit {
         "Saryu Projects", isDirectory: true)
       self.writeProject(project, app: app, root: root, selected: selected, source: project.literal)
     }
-    panel.makeFirstResponder(input)
+    if panel.isVisible { panel.makeFirstResponder(input) }
     questionTimer = Timer.scheduledTimer(withTimeInterval: 90, repeats: false) { [weak self] _ in
       self?.stop()
       self?.status.stringValue = "Folder choice expired. Nothing was created."

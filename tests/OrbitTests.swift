@@ -10,6 +10,7 @@ struct OrbitTests {
       ("Click New Tab", .click("New Tab")), ("Highlight a button", .highlight("a button")),
       ("Read this", .read), ("Explain selection", .explain), ("Stop", .stop),
       ("Confirm", .confirm), ("Cancel", .cancel), ("Open editor", .editor),
+      ("yes", .confirm), ("Haan", .confirm), ("नहीं", .cancel),
       ("Calculator kholo", .open("Calculator")), ("please open Spotify", .open("Spotify")),
       ("Orbit, WhatsApp khol do", .open("WhatsApp")), ("सफारी खोलो", .open("सफारी")),
       ("क्रोम खोल दो", .open("क्रोम")), ("Chrome ko open karo", .open("Chrome")),

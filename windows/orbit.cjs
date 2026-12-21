@@ -5,14 +5,26 @@ const vm = require('node:vm')
 
 const examples = 'Try “Open Calculator”, “YouTube search fractions” or “VS Code me Python calculator banao”.'
 const describe = value => value.trim().replace(/[.?!।]+$/, '').trim()
+const wake = /^(?:(?:hey|ok|okay)?\s*orbit|orbit|please|pls|can you|could you|would you|ऑर्बिट|कृपया|प्लीज)\s*,?\s+/i
+const spoken = value => {
+  let text = String(value).trim()
+  for (let i = 0; i < 4; i += 1) {
+    const next = text.replace(wake, '')
+    if (next === text) break
+    text = next
+  }
+  return text
+}
+const confirmWord = value => /^(?:yes|yes please|ok|okay|confirm|confirm karo|haan|ha|हाँ|हां|पुष्टि करो|कन्फर्म)$/i.test(describe(spoken(value)))
+const cancelWord = value => /^(?:no|nope|cancel|cancel karo|stop|never mind|nahi|nahin|ruk jao|ruko|नहीं|रद्द करो|रुको|स्टॉप)$/i.test(describe(spoken(value)))
 
 function parse(input) {
-  const text = input.trim().replace(/^(?:(?:hey orbit|orbit|please)\s*,?\s+)+/i, '')
+  const text = spoken(input)
   if (!text || text.length > 8000) return null
   const hasCode = /\b(?:vs ?code|visual studio code)\b/i.test(text)
   if (hasCode) {
     const before = /^(?:in )?(?:vs ?code|visual studio code)(?: (?:mein|me|में))?\s*[, ]\s*([\s\S]+)$/i.exec(text)
-    const after = /^([\s\S]+)\s+in (?:vs ?code|visual studio code)$/i.exec(text)
+    const after = /^([\s\S]+)\s+(?:in|में) (?:vs ?code|visual studio code)$/i.exec(text)
     const chain = /^open (?:vs ?code|visual studio code) (?:and then|and|then|aur) ([\s\S]+)$/i.exec(text)
     const project = (chain ?? before ?? after)?.[1]
     if (project && /\b(?:code|python|javascript|html|game|website|project|program|calculator|write|create|make|build|likho|leekho|banao|bnao)\b|\bprint\(|\`\`\`/i.test(project)) {
@@ -25,19 +37,31 @@ function parse(input) {
   const control = /^in (.+?) (?:click|press) (.+)$/i.exec(clean)
     ?? /^(.+?) (?:me|mein|में) (?:click|press) (.+)$/i.exec(clean)
   if (control) return {kind: 'controls', app: control[1], label: control[2]}
-  const target = /^open (.+?)$/i.exec(clean)?.[1] ?? /^(.+?) (?:kholo|khol do|खोलो|खोल दो)$/i.exec(clean)?.[1]
+  const target = /^(?:open|launch|start) (.+?)(?: please)?$/i.exec(clean)?.[1]
+    ?? /^(.+?) (?:kholo|khol do|kholna|open karo|चलाओ|खोलो|खोल दो|ओपन करो)$/i.exec(clean)?.[1]
   if (target) {
-    const workspace = {'study': 'Study', 'code': 'Code', 'editor': 'Editor', 'settings': 'Settings', 'history': 'History'}[target.toLowerCase()]
+    const name = target.trim()
+    const workspace = {
+      'study': 'Study', 'study mode': 'Study', 'स्टडी': 'Study',
+      'code': 'Code', 'code mode': 'Code', 'कोड': 'Code',
+      'editor': 'Editor', 'code editor': 'Editor', 'एडिटर': 'Editor',
+      'settings': 'Settings', 'saryu settings': 'Settings', 'सेटिंग्स': 'Settings',
+      'history': 'History', 'chat history': 'History', 'हिस्ट्री': 'History',
+    }[name.toLowerCase()]
     if (workspace) return {kind: 'workspace', value: workspace}
-    const site = {youtube: 'https://www.youtube.com/', google: 'https://www.google.com/', github: 'https://github.com/'}[target.toLowerCase()]
-    return site ? {kind: 'site', value: site, name: target} : {kind: 'open', value: target}
+    const site = {
+      youtube: 'https://www.youtube.com/', 'you tube': 'https://www.youtube.com/', 'यूट्यूब': 'https://www.youtube.com/',
+      google: 'https://www.google.com/', 'गूगल': 'https://www.google.com/',
+      github: 'https://github.com/',
+    }[name.toLowerCase()]
+    return site ? {kind: 'site', value: site, name} : {kind: 'open', value: name}
   }
   const web = /^(?:youtube|you tube)(?: (?:pe|par))? (?:search(?: for)? )?(.+?)(?: search karo)?$/i.exec(clean)
     ?? /^search(?: for)? (.+?) on (?:youtube|you tube)$/i.exec(clean)
   const query = web?.[1] ?? /^(?:search(?: google)?(?: for)?|google) (.+)$/i.exec(clean)?.[1]
     ?? /^(.+?) search karo$/i.exec(clean)?.[1]
   if (query) return {kind: 'search', value: query, youtube: !!web}
-  const ask = /^(?:ask saryu|ask|saryu se pucho) (.+)$/i.exec(text)?.[1]
+  const ask = /^(?:ask saryu|ask|saryu se pucho|सरयू से पूछो) (.+)$/i.exec(text)?.[1]
   if (ask) return {kind: 'draft', value: ask}
   return null
 }
@@ -89,4 +113,4 @@ async function saveProject(root, spec, source, existing = false) {
   }
 }
 
-module.exports = { parse, projectSpec, extract, checkWeb, saveProject, examples }
+module.exports = { parse, isConfirm: confirmWord, isCancel: cancelWord, projectSpec, extract, checkWeb, saveProject, examples }

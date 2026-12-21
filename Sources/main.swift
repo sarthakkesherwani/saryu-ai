@@ -165,6 +165,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
 {
   private let preview = GamePreview()
   private let voice = Voice()
+  private let orbitMeter = OrbitMeter()
   private var orbitGeneration: UUID?
 
   func cancelOrbitGeneration() {
@@ -199,13 +200,20 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
       } else {done("blocked","Python checker unavailable.")}
     }
   }
-  private lazy var orbit: Orbit = Orbit(voice: voice) { [weak self] mode, draft in
-    guard let self else { return }
-    self.orbit.close()
-    self.window.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
-    self.send("orbitAction", ["mode": mode, "draft": draft])
-  }
+  private lazy var orbit: Orbit = {
+    let orbit = Orbit(voice: voice) { [weak self] mode, draft in
+      guard let self else { return }
+      self.orbit.close()
+      self.window.makeKeyAndOrderFront(nil)
+      NSApp.activate(ignoringOtherApps: true)
+      self.send("orbitAction", ["mode": mode, "draft": draft])
+    }
+    orbit.configureRemote(
+      status: { [weak self] text in self?.send("orbitStatus", text) },
+      proposal: { [weak self] value in self?.send("orbitProposal", value ?? NSNull()) }
+    )
+    return orbit
+  }()
   var window: NSWindow!
   var web: WKWebView!
   var loaded = false, busy = false, starting = false
@@ -273,6 +281,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func applicationWillTerminate(_ notification: Notification) {
+    orbitMeter.stop()
     voice.cancel()
     orbit.close()
     stop_reply()
@@ -310,8 +319,31 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
     case "speak":
       guard let text = body["text"] as? String, let id = body["id"] as? Int else { return }
       voice.read(text) { [weak self] in self?.send("silence", id) }
-    case "orbit":
-      orbit.show(language: body["language"] as? String ?? "en-IN")
+    case "orbit": openOrbit()
+    case "orbitListen":
+      guard let turn = body["id"] as? Int else { return }
+      let language = body["language"] as? String ?? "en-IN"
+      voice.listen(language, command: true) { [weak self] state, text in
+        self?.send("orbitVoice", ["id": turn, "state": state, "text": text])
+      }
+    case "orbitRun":
+      guard let text = body["text"] as? String, !text.isEmpty else { return }
+      orbit.runRemote(text)
+    case "orbitConfirm":
+      orbit.confirmRemote(existing: body["existing"] as? Bool == true)
+    case "orbitStop":
+      cancelOrbitGeneration()
+      voice.cancel()
+      orbit.stopRemote()
+    case "orbitMeterStart":
+      guard let id = body["id"] as? Int else { return }
+      orbitMeter.start(level: { [weak self] level in
+        self?.send("orbitLevel", ["id": id, "level": level])
+      }, unavailable: { [weak self] in
+        self?.send("orbitMicUnavailable", id)
+      })
+    case "orbitMeterStop":
+      orbitMeter.stop()
     case "start":
       if let bytes = try? Data(contentsOf: state),
         let obj = try? JSONSerialization.jsonObject(with: bytes)

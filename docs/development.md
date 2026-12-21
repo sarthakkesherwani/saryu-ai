@@ -30,11 +30,23 @@ Saryu uses a pretrained 2B model with Unsloth's Q4_K_M quantization. [model_sour
 
 The C++ engine uses a 7,168-token context. The app selects up to 15 recent messages and drops older turns as needed to fit a 4,096-token input budget, including instructions. Replies can use up to 3,072 tokens. For long programs, send the relevant function and error message together.
 
-## Freefall integration
+## Orbit animation
+
+The JavaScript and CSS source in `frontend/orbit` comes from the [React Bits Strands registry](https://reactbits.dev/r/Strands-JS-CSS.json). Saryu adds a clear-glass shader option for Orbit. The application ships the generated JavaScript and CSS under `Resources/web/lib`. To rebuild them with Node.js installed, run the following from the repository root.
+
+```sh
+cd frontend/orbit
+npm ci
+npm run build
+```
+
+## Native Orbit command engine
+
+The visual Orbit screen animates Strands with microphone levels and hosts the voice-instruction controls. On macOS, the web bridge sends `orbitListen`, `orbitRun`, `orbitConfirm` and `orbitStop` messages to the app. `Voice.listen(command: true)` runs on-device recognition, and `Orbit.runRemote` executes the instruction through the native command engine while mirroring status and confirmation cards back to the widget. On Windows, the same messages use the existing Electron Orbit handlers. The native floating panel remains available for development tests and pointer-click launch animations.
 
 The build pins the MIT-licensed [Freefall source](https://github.com/walidboulanouar/freefall/tree/67d375713405aab12cea4bc5eadab121d822af71), verifies the release archive digest, and builds its native FreefallClient and FreefallCore targets with SwiftPM. Both are linked into Saryu. The app does not start Freefall’s Python server or require another account. The upstream [license](../Resources/licenses/Freefall.txt) ships in the bundle.
 
-Orbit builds a numbered table of enabled controls using Freefall’s ElementReader. The local model receives names and roles. The command parser admits only numbered press, focus and text actions. Coordinates, hotkeys, arbitrary execution and unlisted IDs are rejected. Check the proposed action before confirming. ElementCheck revalidates the snapshot and process before the action. The next step uses a new table.
+The native Orbit command engine builds a numbered table of enabled controls using Freefall’s ElementReader. The local model receives names and roles. The command parser admits only numbered press, focus and text actions. Coordinates, hotkeys, arbitrary execution and unlisted IDs are rejected. Check the proposed action before confirming. ElementCheck revalidates the snapshot and process before the action. The next step uses a new table.
 
 The coding path shares the serial inference queue with chat. It validates source in memory and writes a new, non-overwriting file using a fixed extension. Workspaces and generated code stay outside the repository. The app does not trust editor workspaces or execute generated shell commands.
 
@@ -91,9 +103,7 @@ Run the project checks after building the app. The Swift checks cover command pa
 
 Before shipping a build, also check the native app. Launch it offline, wait without sending a message and confirm the conversation stays empty. Send a short maths problem, interrupt a longer answer and try again. Open **Code → Try Star Catch**, score a point, restart and stop. Quit and reopen the app to verify local history. These manual checks cover native behaviour that the browser tests simulate.
 
-For pointer testing, try `Calculator kholo` with and without the app pinned in the Dock. Check the app reaches the foreground. Move the pointer away during approach to test cancellation. Orbit uses an Accessibility press on the matched Dock item or a click on its own launch button. It verifies the active app before running a second command.
-
-For native voice testing, check both denied and granted permissions on a test Mac. Dictate into an existing draft, cancel and verify the original text. Then dictate a new question, send it and stop spoken playback. Test Orbit with a disposable TextEdit document. Cancel a proposed edit, switch windows during confirmation and verify that the new window is untouched. Repeat with a confirmed insertion in the original window.
+To check Orbit on the Mac or PC, open it from the toolbar and confirm that the globe appears beside the chat. Select the voice button beside the globe, grant microphone access and say `Study` or `Open Calculator`; check that the recognised words appear, the instruction runs and any confirmation card can be confirmed or stopped. Close Orbit while it is listening and verify that recognition stops. Press **Escape** and check that your draft is still there. Test dictation separately from the microphone in Study or Code. For native pointer testing, use the native Orbit panel in development tests with `Calculator kholo` and test an insertion in a disposable TextEdit document.
 
 ## Troubleshooting
 

@@ -6,14 +6,16 @@ function initVoice() {
   $('voiceLanguage').onchange = save
   $('voiceSend').onchange = save
   $('voiceReplies').onchange = save
-  $('orbit').onclick = (e) => { if (e.isTrusted) openOrbit() }
+  $('orbit').onclick = (e) => { if (e.isTrusted) toggleOrbit() }
   $('mic').onclick = (e) => {
     if (!e.isTrusted || busy) return
     if (capture) {
       post('finishListening')
       return
     }
+    deactivateOrbitCommand()
     silence()
+    stopOrbitMeter()
     capture = { id: ++voiceId, draft: q.value, auto: $('voiceSend').value === 'auto' && !q.value }
     $('mic').setAttribute('aria-pressed', 'true')
     $('mic').title = 'Finish dictation'
@@ -49,6 +51,7 @@ function resetMic() {
   $('voiceStatus').hidden = true
   q.readOnly = false
   resize()
+  queueMicrotask(startOrbitMeter)
 }
 function cancelDictation() {
   if (!capture) return
@@ -90,27 +93,25 @@ function silence(sendStop = true) {
   speaking.button.setAttribute('aria-pressed', 'false')
   speaking = null
   if (sendStop) post('cancelVoice')
+  queueMicrotask(startOrbitMeter)
 }
 function readAnswer(button, answer) {
   const same = button === speaking?.button
   silence()
   if (same || capture) return
+  deactivateOrbitCommand()
   const text = answer.replace(/```[\s\S]*?(```|$)/g, ' Code is in the chat. ')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*#_`]/g, '').trim()
   if (!text) return
+  stopOrbitMeter()
   speaking = { button, id: ++voiceId }
   button.innerHTML = icon('stop') + 'Stop reading'
   button.setAttribute('aria-pressed', 'true')
   post('speak', { id: speaking.id, text: text.slice(0, 6000) })
 }
-function openOrbit() {
-  if (document.querySelector('dialog[open]')) return
-  cancelDictation()
-  silence()
-  post('orbit', { language: $('voiceLanguage').value })
-}
 function orbitAction({ mode: target, draft }) {
   if (guard() || document.querySelector('dialog[open]')) return
+  if (!$('orbit-view').hidden) closeOrbit(false)
   if (target === 'Settings') return $('prefs').showModal()
   if (target === 'History') return panel(true)
   if (target === 'Editor') return openLab()

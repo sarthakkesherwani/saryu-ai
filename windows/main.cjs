@@ -27,6 +27,8 @@ const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32'
 
 let win, game, voice, speech, loading, generation, proposal
 let modelReady = false
+let orbitVisible = false
+let orbitMicId = null
 let stateQueue = Promise.resolve()
 const pythonChecks = new Map()
 const send = (kind, value) => {
@@ -235,6 +237,15 @@ async function launchApp(name) {
 }
 
 async function orbitCommand(value) {
+  if (proposal && orbit.isConfirm(value)) { await orbitConfirm(false); return }
+  if (orbit.isCancel(value)) {
+    proposal = null
+    cancelVoice()
+    if (generation?.origin === 'orbit') generation.abort.abort()
+    send('orbitProposal', null)
+    status('Stopped.')
+    return
+  }
   proposal = null
   send('orbitProposal', null)
   const command = orbit.parse(value)
@@ -398,6 +409,20 @@ ipcMain.on('saryu:message', async (event, message) => {
         break
       }
       case 'orbit': send('orbitShow'); break
+      case 'orbitView':
+        orbitVisible = message.visible === true
+        if (!orbitVisible) orbitMicId = null
+        break
+      case 'orbitMeterStart':
+        if (orbitVisible && Number.isSafeInteger(message.id)) {
+          cancelVoice()
+          orbitMicId = message.id
+          send('orbitMicReady', message.id)
+        }
+        break
+      case 'orbitMeterStop':
+        orbitMicId = null
+        break
       case 'orbitRun': if (textOK(message.text, 8000)) await orbitCommand(message.text); break
       case 'orbitConfirm': await orbitConfirm(message.existing === true); break
       case 'orbitStop': proposal = null; cancelVoice(); if (generation?.origin === 'orbit') generation.abort.abort(); send('orbitProposal', null); status('Stopped.'); break
@@ -410,9 +435,15 @@ ipcMain.on('saryu:message', async (event, message) => {
 
 app.whenReady().then(async () => {
   const isolated = session.fromPartition('saryu-main')
-  isolated.setPermissionCheckHandler(() => false)
-  isolated.setPermissionRequestHandler((_, __, done) => done(false))
-  win = new BrowserWindow({title: 'Saryu AI', width: 1100, height: 760, minWidth: 570, minHeight: 520,
+  const orbitAudioAllowed = (contents, permission, details) =>
+    orbitVisible && orbitMicId !== null && contents === win?.webContents &&
+    permission === 'media' && details.isMainFrame && details.requestingUrl === entryURL
+  isolated.setPermissionCheckHandler((contents, permission, _, details) =>
+    orbitAudioAllowed(contents, permission, details) && details.mediaType === 'audio')
+  isolated.setPermissionRequestHandler((contents, permission, done, details) =>
+    done(orbitAudioAllowed(contents, permission, details) &&
+      details.mediaTypes?.length === 1 && details.mediaTypes[0] === 'audio'))
+  win = new BrowserWindow({title: 'Saryu AI', width: 1100, height: 760, minWidth: 570, minHeight: 520, transparent: true,
     icon: path.join(assets, 'web', 'saryu.png'), webPreferences: {session: isolated, preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true}})
   win.setMenu(null)
   win.webContents.setWindowOpenHandler(() => ({action: 'deny'}))
@@ -420,7 +451,7 @@ app.whenReady().then(async () => {
   win.webContents.on('will-attach-webview', event => event.preventDefault())
   await win.loadFile(entry)
   if (process.argv.includes('--smoke-test')) {
-    const ok = await win.webContents.executeJavaScript("typeof receive === 'function' && Boolean(document.querySelector('#win-orbit'))")
+    const ok = await win.webContents.executeJavaScript("typeof receive === 'function' && Boolean(document.querySelector('#orbit-view'))")
     app.exit(ok ? 0 : 1)
   }
 }).catch(() => app.exit(1))

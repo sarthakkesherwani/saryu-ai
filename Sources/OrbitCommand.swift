@@ -52,8 +52,12 @@ enum OrbitCommand: Equatable {
     case "scroll down", "page down", "go down", "neeche jao", "niche jao", "niche karo",
       "neeche karo", "niche scroll karo", "neeche scroll karo", "नीचे जाओ", "नीचे स्क्रॉल करो", "स्क्रॉल डाउन":
       return .scroll(true)
-    case "cancel", "never mind", "cancel karo", "कैंसिल": return .cancel
-    case "confirm", "confirm karo", "कन्फर्म", "कंफर्म", "कन्फर्म करो": return .confirm
+    case "cancel", "never mind", "cancel karo", "no", "nope", "nahi", "nahin", "कैंसिल", "नहीं",
+      "रद्द करो":
+      return .cancel
+    case "confirm", "confirm karo", "yes", "yes please", "ok", "okay", "ha", "haan", "हाँ", "हां",
+      "कन्फर्म", "कंफर्म", "कन्फर्म करो", "पुष्टि करो":
+      return .confirm
     case "stop", "close orbit", "stop listening", "ruk jao", "ruko", "रुको", "बंद करो", "स्टॉप":
       return .stop
     case "study", "study mode", "स्टडी": return .study

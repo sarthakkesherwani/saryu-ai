@@ -66,8 +66,11 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     if command {
       buffer.taskHint = .dictation
       buffer.contextualStrings = [
-        "Orbit", "open", "kholo", "scroll", "click", "confirm", "ruk jao", "खोलो", "क्लिक करो", "स्क्रॉल",
-        "YouTube", "Spotify", "WhatsApp", "ChatGPT", "Safari", "TextEdit", "Chrome",
+        "Orbit", "open", "kholo", "scroll", "click", "confirm", "cancel", "new folder",
+        "show controls", "highlight", "read selection", "explain selection", "type", "search",
+        "ruk jao", "ऑर्बिट", "खोलो", "क्लिक करो", "स्क्रॉल", "पुष्टि करो", "रद्द करो",
+        "YouTube", "Google", "Spotify", "WhatsApp", "ChatGPT", "Safari", "TextEdit", "Chrome",
+        "VS Code", "Notes", "Calculator", "Settings", "Study", "Code", "Editor", "History",
       ]
     }
     buffer.requiresOnDeviceRecognition = true

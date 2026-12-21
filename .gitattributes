@@ -1,3 +1,5 @@
 Resources/web/lib/** linguist-vendored
 Resources/web/python.js linguist-generated
 Resources/web/starter.js linguist-generated
+
+Resources/web/lib/orbit-strands.* linguist-generated

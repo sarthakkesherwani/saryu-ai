@@ -11,3 +11,6 @@ Python editor: MicroPython WebAssembly PyScript variant 1.29.0-6, MIT license. B
 Orbit integrates FreefallCore and FreefallClient from Freefall (MIT).
 Copyright (c) 2026 Freefall contributors. See Freefall.txt.
 https://github.com/walidboulanouar/freefall/tree/67d375713405aab12cea4bc5eadab121d822af71
+
+Orbit animation: Strands JS-CSS by React Bits (MIT + Commons Clause). See React-Bits.txt.
+Orbit rendering: React and React DOM (MIT). See React.txt.

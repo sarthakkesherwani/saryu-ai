@@ -10,19 +10,22 @@
     <title>Saryu AI</title>
     <link rel="stylesheet" href="lib/katex.min.css" />
     <link rel="stylesheet" href="lib/github-dark.min.css" />
+    <link rel="stylesheet" href="lib/orbit-strands.css" />
     <link rel="stylesheet" href="style.css" />
     <script defer src="lib/markdown-it.min.js"></script>
     <script defer src="lib/katex.min.js"></script>
     <script defer src="lib/highlight.min.js"></script>
     <script defer src="python.js"></script>
     <script defer src="starter.js"></script>
+    <script defer src="lib/orbit-strands.js"></script>
     <script defer src="voice.js"></script>
+    <script defer src="orbit-screen.js"></script>
     <script defer src="app.js"></script>
     <script defer src="windows.js"></script>
   </head>
   <body>
     <div id="scenery" aria-hidden="true"></div>
-    <header>
+    <header id="toolbar">
       <div class="headerTools">
         <button
           data-icon="panel"
@@ -36,7 +39,7 @@
       <div id="brand"><img src="saryu.svg" alt="" />Saryu AI</div>
       <div class="headerTools right">
         <div id="status" role="status" title="Offline on your Mac">Starting…</div>
-        <button id="orbit" data-icon="orbit" title="Open Orbit (⌘⇧O)" aria-label="Open Orbit">Orbit</button>
+        <button id="orbit" data-icon="orbit" aria-controls="orbit-view" aria-expanded="false" title="Open Orbit (⌘⇧O)" aria-label="Open Orbit">Orbit</button>
         <button id="theme" aria-label="Use night theme" title="Use night theme"></button>
         <button id="settings" data-icon="gear" title="Settings" aria-label="Settings"></button>
       </div>
@@ -104,6 +107,28 @@
           <div id="examples"></div>
         </div>
         <footer>Saryu AI can make mistakes. Check important answers.</footer>
+        <section id="orbit-view" aria-label="Orbit" hidden>
+          <button id="orbit-back" type="button" data-icon="x" aria-label="Close Orbit" title="Close Orbit (Esc)"></button>
+          <div id="orbit-strands" aria-hidden="true"></div>
+          <button id="orbit-globe" type="button" aria-label="Speak an Orbit command"
+            title="Speak an Orbit command" aria-pressed="false">
+            <span id="orbit-globe-hint" aria-hidden="true">Speak</span>
+          </button>
+          <div id="orbit-console">
+            <div id="orbit-command" hidden>
+              <p id="orbit-command-status" role="status"></p>
+              <div id="orbit-command-actions" hidden>
+                <button id="orbit-confirm" type="button">Confirm</button>
+                <button id="orbit-choose-folder" type="button" hidden>Choose folder…</button>
+                <button id="orbit-command-cancel" type="button">Stop</button>
+              </div>
+            </div>
+            <button id="orbit-voice" type="button" data-icon="mic"
+              aria-label="Speak an Orbit command" title="Speak an Orbit command"
+              aria-pressed="false"></button>
+          </div>
+          <p id="orbit-mic-status" role="status" hidden>Allow microphone access for voice-reactive motion.</p>
+        </section>
       </main>
     </div>
     <dialog id="lab">

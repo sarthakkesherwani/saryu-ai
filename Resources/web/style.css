@@ -1048,17 +1048,273 @@ button.danger:hover:enabled {
   .toolbar > button svg { display: none; }
 }
 
-#win-orbit { width: min(540px, calc(100vw - 32px)); }
-#win-orbit-form { gap: 8px; margin-top: 12px; }
-#win-orbit-form input {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid var(--line);
-  background: var(--field);
-  border-radius: 10px;
-  padding: 10px;
-}
-#win-orbit-status { min-height: 3em; overflow-wrap: anywhere; color: var(--secondary); }
-#win-orbit button, #win-model-download { padding: 8px 12px; }
-#win-orbit-voice svg { height: 18px; width: 18px; vertical-align: middle; }
+#win-model-download { padding: 8px 12px; }
 #status.setup { cursor: pointer; color: var(--blue); text-decoration: underline; }
+
+main:has(#orbit-view:not([hidden])) {
+  --orbit-size: 104px;
+  --orbit-space: calc(var(--orbit-size) + 8px);
+}
+
+main:not(.empty):has(#orbit-view:not([hidden])) {
+  padding-bottom: var(--orbit-space);
+}
+
+main.empty:has(#orbit-view:not([hidden])) {
+  padding-bottom: max(var(--orbit-space), 14vh);
+}
+
+#orbit-view {
+  position: absolute;
+  right: 18px;
+  bottom: 8px;
+  z-index: 2;
+  width: var(--orbit-size);
+  height: var(--orbit-size);
+  isolation: isolate;
+}
+
+#orbit-strands {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transition: filter 180ms ease;
+}
+
+#orbit-globe {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  color: var(--secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+#orbit-globe:hover,
+#orbit-globe:focus-visible {
+  background: radial-gradient(circle, transparent 57%, var(--hover) 68%, transparent 70%);
+}
+
+#orbit-globe:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+#orbit-globe-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+#orbit-globe:hover #orbit-globe-hint,
+#orbit-globe:focus-visible #orbit-globe-hint,
+#orbit-view[data-orbit-state='listening'] #orbit-globe-hint,
+#orbit-view[data-orbit-state='working'] #orbit-globe-hint,
+#orbit-view[data-orbit-state='proposal'] #orbit-globe-hint,
+#orbit-view[data-orbit-state='error'] #orbit-globe-hint {
+  opacity: 1;
+}
+
+#orbit-view::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#orbit-view[data-orbit-state='listening'] #orbit-strands {
+  filter: drop-shadow(0 0 9px #6ea8fed9);
+}
+
+#orbit-view[data-orbit-state='listening']::after {
+  border-color: var(--blue);
+  animation: orbit-ring 1.35s ease-out infinite;
+}
+
+#orbit-view[data-orbit-state='working'] #orbit-strands {
+  filter: drop-shadow(0 0 7px #ca72c4b8);
+}
+
+#orbit-view[data-orbit-state='working']::after {
+  border-color: #ca72c4;
+  animation: orbit-ring 2.1s ease-out infinite;
+}
+
+#orbit-view[data-orbit-state='proposal'] #orbit-strands {
+  filter: drop-shadow(0 0 8px #e0a84cc7);
+}
+
+#orbit-view[data-orbit-state='proposal']::after {
+  border-color: #e0a84c;
+  box-shadow: 0 0 12px #e0a84c73;
+}
+
+#orbit-view[data-orbit-state='error'] #orbit-strands {
+  filter: drop-shadow(0 0 8px #d9534fcc);
+}
+
+#orbit-view[data-orbit-state='error']::after {
+  border-color: #d9534f;
+}
+
+@keyframes orbit-ring {
+  from { transform: scale(0.92); opacity: 0.85; }
+  to { transform: scale(1.16); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #orbit-view::after { animation: none !important; }
+}
+
+#orbit-strands:not(:has(canvas))::before {
+  content: '';
+  position: absolute;
+  width: 84%;
+  aspect-ratio: 1;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 31% 53%, #ca72c468, transparent 42%),
+    radial-gradient(ellipse at 69% 53%, #587be982, transparent 42%),
+    radial-gradient(circle, #e6f5ff0a 62%, #a6ccfa35 89%, #8caad966);
+  box-shadow: inset 1px 2px 7px #fffa, inset -4px -9px 18px #41539440;
+}
+
+#orbit-mic-status {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 2px);
+  z-index: 5;
+  width: 190px;
+  margin: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+#orbit-console {
+  position: absolute;
+  right: calc(100% + 8px);
+  bottom: 4px;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+#orbit-voice {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--icon);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  box-shadow: var(--lift);
+}
+
+#orbit-voice svg {
+  width: 16px;
+  height: 16px;
+}
+
+#orbit-voice[aria-pressed='true'] {
+  color: #fff;
+  background: var(--blue);
+  border-color: transparent;
+}
+
+#orbit-command {
+  width: min(230px, calc(100vw - var(--orbit-size) - 66px));
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#orbit-command-status {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+#orbit-command-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+#orbit-command-actions button {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+#orbit-confirm {
+  color: #fff;
+  background: var(--blue);
+  border-color: transparent;
+}
+
+#orbit-confirm:hover:enabled {
+  color: #fff;
+  background: var(--blue);
+  filter: brightness(1.08);
+}
+
+#orbit-back {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--secondary);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+#orbit-back svg {
+  width: 13px;
+  height: 13px;
+}
+
+#orbit[aria-expanded='true'] {
+  background: var(--hover);
+}

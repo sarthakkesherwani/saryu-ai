@@ -43,7 +43,7 @@ if (window.saryuHost) {
   window.saryuHost.onMessage(async (kind, value) => {
     switch (kind) {
       case 'orbitShow': openOrbit(); break
-      case 'orbitDismiss': closeOrbit(false); break
+      case 'orbitDismiss': closeOrbit(); break
       case 'orbitPython':
         window.saryuHost.pythonResult(value.id, await checkOrbitPython(value.source))
         break

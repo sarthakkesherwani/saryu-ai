@@ -42,9 +42,7 @@ npm run build
 
 ## Native Orbit command engine
 
-The visual Orbit screen animates Strands with microphone levels and hosts the voice-instruction controls. On macOS, the web bridge sends `orbitListen`, `orbitRun`, `orbitConfirm` and `orbitStop` messages to the app. `Voice.listen(command: true)` runs on-device recognition, and `Orbit.runRemote` executes the instruction through the native command engine while mirroring status and confirmation cards back to the widget. On Windows, the same messages use the existing Electron Orbit handlers. The native floating panel remains available for development tests and pointer-click launch animations.
-
-The build pins the MIT-licensed [Freefall source](https://github.com/walidboulanouar/freefall/tree/67d375713405aab12cea4bc5eadab121d822af71), verifies the release archive digest, and builds its native FreefallClient and FreefallCore targets with SwiftPM. Both are linked into Saryu. The app does not start Freefall’s Python server or require another account. The upstream [license](../Resources/licenses/Freefall.txt) ships in the bundle.
+The visual Orbit screen launches the animation. The native command engine is available to development tests. The build pins the MIT-licensed [Freefall source](https://github.com/walidboulanouar/freefall/tree/67d375713405aab12cea4bc5eadab121d822af71), verifies the release archive digest, and builds its native FreefallClient and FreefallCore targets with SwiftPM. Both are linked into Saryu. The app does not start Freefall’s Python server or require another account. The upstream [license](../Resources/licenses/Freefall.txt) ships in the bundle.
 
 The native Orbit command engine builds a numbered table of enabled controls using Freefall’s ElementReader. The local model receives names and roles. The command parser admits only numbered press, focus and text actions. Coordinates, hotkeys, arbitrary execution and unlisted IDs are rejected. Check the proposed action before confirming. ElementCheck revalidates the snapshot and process before the action. The next step uses a new table.
 
@@ -103,7 +101,7 @@ Run the project checks after building the app. The Swift checks cover command pa
 
 Before shipping a build, also check the native app. Launch it offline, wait without sending a message and confirm the conversation stays empty. Send a short maths problem, interrupt a longer answer and try again. Open **Code → Try Star Catch**, score a point, restart and stop. Quit and reopen the app to verify local history. These manual checks cover native behaviour that the browser tests simulate.
 
-To check Orbit on the Mac or PC, open it from the toolbar and confirm that the globe appears beside the chat. Select the voice button beside the globe, grant microphone access and say `Study` or `Open Calculator`; check that the recognised words appear, the instruction runs and any confirmation card can be confirmed or stopped. Close Orbit while it is listening and verify that recognition stops. Press **Escape** and check that your draft is still there. Test dictation separately from the microphone in Study or Code. For native pointer testing, use the native Orbit panel in development tests with `Calculator kholo` and test an insertion in a disposable TextEdit document.
+To check Orbit on the Mac or PC, open it from the toolbar and confirm that the small globe appears at the bottom of the chat. Speak near the microphone to check its motion. Press **Escape** and check that your draft is still there. Test dictation separately from the microphone in Study or Code.
 
 ## Troubleshooting
 

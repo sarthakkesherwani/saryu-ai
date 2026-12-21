@@ -3,7 +3,7 @@
 <h1 align="center">Saryu AI</h1>
 <p align="center">An offline study and coding assistant for macOS and Windows.</p>
 
-Ask a question by voice or text, listen to explanations, practise with quizzes and hints, run Python, and preview HTML games. Open **Orbit** for the Strands animation and give voice instructions to open apps, switch workspaces and create small projects. Saryu waits for you to send your question by default.
+Ask a question by voice or text, listen to explanations, practise with quizzes and hints, run Python, and preview HTML games. Open **Orbit** for the Strands animation. Saryu waits for you to send your question by default.
 
 ![The Saryu study screen with one prompt box, Study and Code tabs, and four study shortcuts](docs/saryu.png)
 
@@ -11,7 +11,7 @@ Ask a question by voice or text, listen to explanations, practise with quizzes a
 
 Use an x64 Windows 11 PC. Open the latest successful **Saryu Windows** build in GitHub Actions and download **Saryu-AI-Windows-x64** from Artifacts. Extract both ZIP layers, then run **Saryu AI.exe** from the extracted folder. Keep the whole folder together. The first launch offers a verified model download of about 1.3 GB. Game Preview and the Python editor work before the model is installed. The package is unsigned. [Windows builds](https://github.com/sarthakkesherwani/saryu-ai/actions/workflows/windows.yml)
 
-Windows includes Study, quizzes, hints, the Code workspace, Python, game previews and Orbit with voice instructions for apps, searches, controls and small code projects. Voice uses installed Windows speech components. Use **Ctrl+Shift+O** for Orbit. [User guide](docs/guide.md)
+Windows includes Study, quizzes, hints, the Code workspace, Python, game previews and the Orbit animation. Voice uses installed Windows speech components. Use **Ctrl+Shift+O** for Orbit. [User guide](docs/guide.md)
 
 To build the same Windows ZIP locally, install Node.js 24 and Python 3, then run these commands from Git Bash.
 
@@ -46,9 +46,7 @@ The build verifies the model, inference source and Freefall source downloads, co
 | What you want to do | Where to start |
 | --- | --- |
 | Talk to Saryu | Tap the microphone, ask your question, review it and choose **Send**. Choose **Read aloud** on any completed answer. |
-| Open Orbit | Select **Orbit** to see Strands. Select the microphone beside the globe and say “Open Calculator” or “Study” to give a voice instruction. Press **Escape** to close Orbit. |
-| Create a code project | With Orbit open, say “VS Code me Python calculator banao”. Choose **New folder** or **Choose folder…** and follow the check result. |
-| Work inside an app | With Orbit open, say “In Notes create a new note”. Orbit reads available controls and asks you to confirm the next action. |
+| Open Orbit | Select **Orbit** to show the small glass globe beside the chat. Press **Escape** to close it. |
 | Understand a topic | In **Study**, ask “Why does the moon look different each night?” |
 | Get unstuck | Type “Give me one hint for solving 5x − 4 = 21.” |
 | Practise | Ask “Quiz me on photosynthesis.” Send one answer at a time. Use **End quiz** when you're done. |
@@ -62,13 +60,13 @@ The build verifies the model, inference source and Freefall source downloads, co
 
 Saryu runs a compact, pretrained 2B language model on your Mac through llama.cpp and Metal. The build adapts the model metadata, instructions and chat template. The original weights are unchanged. The model can make mistakes and has no live web access. Check important answers and review generated code before running it.
 
-Orbit renders the [Strands component](https://reactbits.dev/animations/strands) from a local React bundle. Voice instructions use [FreefallCore and FreefallClient](https://github.com/walidboulanouar/freefall/tree/67d375713405aab12cea4bc5eadab121d822af71/app) with Saryu’s local model on macOS, and the bundled Electron handlers on Windows. See [voice instructions and projects](docs/guide.md#orbit) for supported commands and limits.
+Orbit renders the [Strands component](https://reactbits.dev/animations/strands) from a local React bundle.
 
 The Python editor uses MicroPython in a worker. Self-contained HTML games run in a separate WebKit preview. [Development notes](docs/development.md) cover the architecture, model provenance, bundled libraries and limitations.
 
 ## Privacy
 
-Voice input starts only when you tap a microphone button. It requires an available on-device English or Hindi language and macOS Microphone and Speech Recognition permissions. Orbit understands supported English, Hindi and Hinglish voice instructions. Working with controls in other apps requires Accessibility permission on macOS. Opening websites and confirmed searches use your browser and an internet connection. See [voice and Orbit setup](docs/guide.md#voice-assistance).
+Dictation starts when you tap the microphone. It requires an available on-device English or Hindi language and macOS Microphone and Speech Recognition permissions. Orbit uses the microphone's sound level while its globe is visible. See [voice setup](docs/guide.md#voice-assistance).
 
 Chats, editor drafts and preferences are stored locally in `~/Library/Application Support/Saryu AI/chats.json`. This is a plain-text file. Avoid entering passwords or other secrets. **Settings → Delete all chats** clears conversation history and keeps your preferences and editor drafts.
 

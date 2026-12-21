@@ -13,7 +13,6 @@ function initVoice() {
       post('finishListening')
       return
     }
-    deactivateOrbitCommand()
     silence()
     stopOrbitMeter()
     capture = { id: ++voiceId, draft: q.value, auto: $('voiceSend').value === 'auto' && !q.value }
@@ -99,7 +98,6 @@ function readAnswer(button, answer) {
   const same = button === speaking?.button
   silence()
   if (same || capture) return
-  deactivateOrbitCommand()
   const text = answer.replace(/```[\s\S]*?(```|$)/g, ' Code is in the chat. ')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*#_`]/g, '').trim()
   if (!text) return
@@ -111,7 +109,6 @@ function readAnswer(button, answer) {
 }
 function orbitAction({ mode: target, draft }) {
   if (guard() || document.querySelector('dialog[open]')) return
-  if (!$('orbit-view').hidden) closeOrbit(false)
   if (target === 'Settings') return $('prefs').showModal()
   if (target === 'History') return panel(true)
   if (target === 'Editor') return openLab()

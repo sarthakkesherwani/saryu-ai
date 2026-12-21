@@ -497,6 +497,7 @@ function submit(event, retryMode) {
 }
 function sendDraft(retryMode) {
   if (capture || !ready || busy || (!retryMode && !q.value.trim())) return
+  deactivateOrbitCommand()
   silence()
   readResponse = !retryMode && dictated && $('voiceReplies').value === 'on'
   dictated = false
@@ -536,6 +537,9 @@ window.receive = (kindOfEvent, value) => {
   if (kindOfEvent === 'orbitLevel') return orbitLevel(value)
   if (kindOfEvent === 'orbitMicUnavailable') return orbitMicUnavailable(value)
   if (kindOfEvent === 'orbitMicReady') return startBrowserOrbitMeter(value)
+  if (kindOfEvent === 'orbitVoice') return orbitVoiceEvent(value)
+  if (kindOfEvent === 'orbitStatus') return orbitStatusEvent(value)
+  if (kindOfEvent === 'orbitProposal') return orbitProposalEvent(value)
   if (kindOfEvent === 'orbitAction') return orbitAction(value)
   if (kindOfEvent === 'state') {
     $('voiceLanguage').value = value.voiceLanguage === 'hi-IN' ? 'hi-IN' : 'en-IN'

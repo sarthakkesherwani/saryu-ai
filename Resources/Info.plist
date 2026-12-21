@@ -19,7 +19,7 @@
 	<key>CFBundleVersion</key>
 	<string>8</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Saryu uses the microphone for voice input and to animate Strands while Orbit is open.</string>
+	<string>Saryu uses the microphone when you dictate a question, speak an Orbit instruction, or animate Strands while Orbit is open.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turn your speech into text using on-device speech recognition.</string>
 	<key>NSHighResolutionCapable</key>

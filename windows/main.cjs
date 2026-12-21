@@ -237,6 +237,15 @@ async function launchApp(name) {
 }
 
 async function orbitCommand(value) {
+  if (proposal && orbit.isConfirm(value)) { await orbitConfirm(false); return }
+  if (orbit.isCancel(value)) {
+    proposal = null
+    cancelVoice()
+    if (generation?.origin === 'orbit') generation.abort.abort()
+    send('orbitProposal', null)
+    status('Stopped.')
+    return
+  }
   proposal = null
   send('orbitProposal', null)
   const command = orbit.parse(value)

@@ -110,6 +110,23 @@
         <section id="orbit-view" aria-label="Orbit" hidden>
           <button id="orbit-back" type="button" data-icon="x" aria-label="Close Orbit" title="Close Orbit (Esc)"></button>
           <div id="orbit-strands" aria-hidden="true"></div>
+          <button id="orbit-globe" type="button" aria-label="Speak an Orbit command"
+            title="Speak an Orbit command" aria-pressed="false">
+            <span id="orbit-globe-hint" aria-hidden="true">Speak</span>
+          </button>
+          <div id="orbit-console">
+            <div id="orbit-command" hidden>
+              <p id="orbit-command-status" role="status"></p>
+              <div id="orbit-command-actions" hidden>
+                <button id="orbit-confirm" type="button">Confirm</button>
+                <button id="orbit-choose-folder" type="button" hidden>Choose folder…</button>
+                <button id="orbit-command-cancel" type="button">Stop</button>
+              </div>
+            </div>
+            <button id="orbit-voice" type="button" data-icon="mic"
+              aria-label="Speak an Orbit command" title="Speak an Orbit command"
+              aria-pressed="false"></button>
+          </div>
           <p id="orbit-mic-status" role="status" hidden>Allow microphone access for voice-reactive motion.</p>
         </section>
       </main>

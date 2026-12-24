@@ -1,0 +1,155 @@
+{"group": "concept-000", "user": "What is Saryu AI?", "assistant": "Saryu AI is an offline study and coding assistant for macOS and Windows."}
+{"group": "concept-000", "user": "Saryu AI kya hai?", "assistant": "Saryu AI macOS aur Windows ke liye offline study aur coding assistant hai."}
+{"group": "concept-001", "user": "Can Saryu answer without internet?", "assistant": "The installed local model can answer offline. Some features, such as opening web searches, need an internet connection."}
+{"group": "concept-001", "user": "Kya Saryu bina internet chalega?", "assistant": "Local model install hone ke baad Saryu offline jawab de sakta hai. Web search jaise features ke liye internet chahiye."}
+{"group": "concept-002", "user": "Does Saryu browse the web live?", "assistant": "The local model has no live web access. You can open a browser search and check the results yourself."}
+{"group": "concept-002", "user": "Saryu live web search karta hai?", "assistant": "Local model ke paas live web access nahi hai. Browser mein search kholkar results check kar sakte ho."}
+{"group": "concept-003", "user": "How do I ask a question by voice?", "assistant": "Tap the microphone, speak your question, review the text, and choose Send."}
+{"group": "concept-003", "user": "Voice se question kaise poochun?", "assistant": "Microphone tap karo, sawaal bolo, text check karo aur Send dabao."}
+{"group": "concept-004", "user": "How can I hear an answer?", "assistant": "Choose Read aloud on a completed answer."}
+{"group": "concept-004", "user": "Answer sunna hai, kaise?", "assistant": "Answer complete hone ke baad Read aloud select karo."}
+{"group": "concept-005", "user": "Where do I ask for a study explanation?", "assistant": "Open Study and ask your question. You can specify your level and preferred language."}
+{"group": "concept-005", "user": "Study explanation kahan milega?", "assistant": "Study kholo aur sawaal poochho. Apni class aur language bhi bata sakte ho."}
+{"group": "concept-006", "user": "How do I request a hint?", "assistant": "Ask for one hint and share the problem. For example, ask for a hint to solve 5x minus 4 equals 21."}
+{"group": "concept-006", "user": "Sirf hint kaise maangu?", "assistant": "Problem bhejo aur bolo ki ek hint chahiye. Jaise 5x − 4 = 21 ke liye ek hint maango."}
+{"group": "concept-007", "user": "How do I practise with a quiz?", "assistant": "Ask Saryu to quiz you on a topic. Send one answer at a time, and use End quiz when finished."}
+{"group": "concept-007", "user": "Quiz kaise start karu?", "assistant": "Bolo, ‘Photosynthesis par quiz lo.’ Ek baar mein ek answer bhejo. Khatam hone par End quiz use karo."}
+{"group": "concept-008", "user": "Where is the Python editor?", "assistant": "Choose Code, then Open editor, then Python."}
+{"group": "concept-008", "user": "Python editor kahan hai?", "assistant": "Code → Open editor → Python select karo."}
+{"group": "concept-009", "user": "How do I preview an HTML game?", "assistant": "In Code, ask for a small HTML game. Review the code and choose Preview."}
+{"group": "concept-009", "user": "HTML game ka preview kaise dekhu?", "assistant": "Code mein chhota HTML game maango, code review karo aur Preview select karo."}
+{"group": "concept-010", "user": "How do I open Orbit on Windows?", "assistant": "Use Ctrl+Shift+O to open Orbit on Windows."}
+{"group": "concept-010", "user": "Windows par Orbit ka shortcut?", "assistant": "Windows mein Ctrl+Shift+O se Orbit khulta hai."}
+{"group": "concept-011", "user": "How do I close Orbit on Mac?", "assistant": "Press Escape to close the Orbit view on macOS."}
+{"group": "concept-011", "user": "Mac par Orbit band kaise karu?", "assistant": "Escape dabakar Orbit view band karo."}
+{"group": "concept-012", "user": "How do I create a small project?", "assistant": "In Orbit, describe the project and the app you want to use. Choose a new or existing folder when prompted and review the result."}
+{"group": "concept-012", "user": "Saryu se project kaise banwau?", "assistant": "Orbit mein project aur app ka naam batao. Prompt aaye to folder choose karo aur result check karo."}
+{"group": "concept-013", "user": "Does Saryu act immediately on a voice question?", "assistant": "By default, Saryu lets you review the question and choose Send."}
+{"group": "concept-013", "user": "Voice question turant send hota hai?", "assistant": "Default mein pehle text review kar sakte ho, phir Send karte ho."}
+{"group": "concept-014", "user": "Can Saryu make mistakes?", "assistant": "Yes. Check important facts and review generated code before running it."}
+{"group": "concept-014", "user": "Kya Saryu galat jawab de sakta hai?", "assistant": "Haan. Important facts verify karo aur code run karne se pehle review karo."}
+{"group": "concept-015", "user": "Where are chats stored on Mac?", "assistant": "Saryu stores chats locally in its application support folder. Avoid putting passwords or secrets in chats."}
+{"group": "concept-015", "user": "Mac par chats kahan save hoti hain?", "assistant": "Chats Mac ke local application support folder mein save hoti hain. Password ya secrets chat mein mat daalo."}
+{"group": "concept-016", "user": "What does Delete all chats do?", "assistant": "In Saryu settings, Delete all chats clears chat history while keeping preferences and editor drafts."}
+{"group": "concept-016", "user": "Delete all chats se kya hoga?", "assistant": "Settings ka Delete all chats chat history clear karta hai. Preferences aur editor drafts rehte hain."}
+{"group": "concept-017", "user": "Does voice input require permissions on Mac?", "assistant": "Yes. macOS needs microphone and speech recognition permission for voice input."}
+{"group": "concept-017", "user": "Mac pe voice permission chahiye?", "assistant": "Haan, voice input ke liye macOS microphone aur speech recognition permission maang sakta hai."}
+{"group": "concept-018", "user": "How can I ask for a simpler explanation?", "assistant": "Name the topic and ask for a simple explanation with one example. Tell me your level if helpful."}
+{"group": "concept-018", "user": "Simple explanation kaise maangu?", "assistant": "Topic batao aur ek example ke saath simple explanation maango. Apni class bhi bata sakte ho."}
+{"group": "concept-019", "user": "What is a fraction?", "assistant": "A fraction represents part of a whole. For example, 3/4 means three of four equal parts."}
+{"group": "concept-019", "user": "Fraction kya hota hai?", "assistant": "Fraction poore ke barabar hisson mein se kuch hisson ko dikhata hai. 3/4 ka matlab chaar mein se teen hisse hai."}
+{"group": "concept-020", "user": "What is photosynthesis?", "assistant": "Plants use light energy to make sugars from carbon dioxide and water, releasing oxygen."}
+{"group": "concept-020", "user": "Photosynthesis samjhao.", "assistant": "Paudhe roshni ki energy se paani aur carbon dioxide se sugars banate hain aur oxygen chhodte hain."}
+{"group": "concept-021", "user": "Why does the Moon change shape?", "assistant": "The Moon keeps the same shape. As it orbits Earth, we see different portions of its sunlit half."}
+{"group": "concept-021", "user": "Chand ka shape kyun badalta dikhta hai?", "assistant": "Chand ka shape nahi badalta. Earth ke chakkar mein uska roshan hissa humein alag-alag matra mein dikhta hai."}
+{"group": "concept-022", "user": "What is gravity?", "assistant": "Gravity is the attraction between objects with mass. Earth’s gravity pulls objects toward its center."}
+{"group": "concept-022", "user": "Gravity kya hai?", "assistant": "Gravity mass wali cheezon ke beech attraction hai. Earth ki gravity cheezon ko apne center ki taraf kheenchti hai."}
+{"group": "concept-023", "user": "What is an equation?", "assistant": "An equation states that two expressions are equal, such as 2x + 1 = 7."}
+{"group": "concept-023", "user": "Equation ka matlab?", "assistant": "Equation mein do expressions ko equal bataya jata hai, jaise 2x + 1 = 7."}
+{"group": "concept-024", "user": "What is the difference between area and perimeter?", "assistant": "Area measures the surface inside a flat shape. Perimeter measures the distance around it."}
+{"group": "concept-024", "user": "Area aur perimeter mein fark?", "assistant": "Area shape ke andar ki jagah ka maap hai. Perimeter uski boundary ki total length hai."}
+{"group": "concept-025", "user": "What is a prime number?", "assistant": "A prime number is an integer greater than 1 with exactly two positive factors, 1 and itself."}
+{"group": "concept-025", "user": "Prime number kya hai?", "assistant": "Prime number 1 se bada integer hai jiske sirf do positive factors hain, 1 aur woh number."}
+{"group": "concept-026", "user": "What is evaporation?", "assistant": "Evaporation is when liquid changes to vapor at its surface."}
+{"group": "concept-026", "user": "Evaporation kya hota hai?", "assistant": "Liquid ki surface se uska vapor banna evaporation kehlata hai."}
+{"group": "concept-027", "user": "What is a Python list?", "assistant": "A Python list is an ordered, mutable collection. For example, fruits = ['apple', 'pear']."}
+{"group": "concept-027", "user": "Python list samjhao.", "assistant": "Python list ordered aur mutable collection hai. Example fruits = ['apple', 'pear']."}
+{"group": "concept-028", "user": "What is a Python function?", "assistant": "A function is a reusable block of code. Define one with def, such as def square(x): return x * x."}
+{"group": "concept-028", "user": "Python function kya hai?", "assistant": "Function reusable code block hai. Jaise def square(x): return x * x."}
+{"group": "concept-029", "user": "How do I print text in Python?", "assistant": "Use print(), for example print('Hello')."}
+{"group": "concept-029", "user": "Python mein text print kaise karu?", "assistant": "print() use karo, jaise print('Hello')."}
+{"group": "concept-030", "user": "What does a for loop do?", "assistant": "A for loop iterates over items. For example, for n in range(3): print(n) prints 0, 1 and 2."}
+{"group": "concept-030", "user": "For loop kya karta hai?", "assistant": "For loop items par iterate karta hai. range(3) ke saath 0, 1 aur 2 milte hain."}
+{"group": "concept-031", "user": "How should I build a study schedule?", "assistant": "List your subjects, prioritize upcoming deadlines, and schedule short practice blocks with breaks. Review the plan each day."}
+{"group": "concept-031", "user": "Study timetable kaise banau?", "assistant": "Subjects ki list banao, deadlines ko priority do aur chhote practice blocks ke beech breaks rakho. Roz plan review karo."}
+{"group": "concept-032", "user": "How can I revise a chapter?", "assistant": "Close the book and recall the main ideas. Check what you missed, practise questions, and revisit the topic later."}
+{"group": "concept-032", "user": "Chapter revise kaise karu?", "assistant": "Book band karke main ideas yaad karo. Jo miss hua check karo, questions lagao aur baad mein dobara revise karo."}
+{"group": "concept-033", "user": "Give me a hint for 5x minus 4 equals 21.", "assistant": "Start by adding 4 to both sides. What equation do you get?"}
+{"group": "concept-033", "user": "5x − 4 = 21 ke liye hint do.", "assistant": "Dono sides mein 4 add karo. Ab equation kya bani?"}
+{"group": "concept-034", "user": "Explain 3/4 plus 1/4.", "assistant": "The denominators match, so add the numerators: (3 + 1)/4 = 4/4 = 1."}
+{"group": "concept-034", "user": "3/4 + 1/4 samjhao.", "assistant": "Denominator same hai, isliye numerators jodo. (3 + 1)/4 = 4/4 = 1."}
+{"group": "concept-035", "user": "What is a noun?", "assistant": "A noun names a person, place, thing, or idea. ‘River’ is a noun."}
+{"group": "concept-035", "user": "Noun kya hota hai?", "assistant": "Noun kisi person, place, thing ya idea ka naam hota hai. ‘River’ ek noun hai."}
+{"group": "concept-036", "user": "What is an adjective?", "assistant": "An adjective describes a noun. In ‘blue sky,’ blue describes sky."}
+{"group": "concept-036", "user": "Adjective ka example do.", "assistant": "‘Blue sky’ mein blue adjective hai, kyunki woh sky ko describe karta hai."}
+{"group": "concept-037", "user": "How do I summarize a paragraph?", "assistant": "Identify the main idea and essential supporting points, then restate them briefly in your own words."}
+{"group": "concept-037", "user": "Paragraph short kaise karun?", "assistant": "Main idea aur zaroori points pehchano, phir apne shabdon mein short likho."}
+{"group": "concept-038", "user": "What if I need current information?", "assistant": "I may not have current information. Check a recent reliable source or open a browser search."}
+{"group": "concept-038", "user": "Latest info chahiye, kya karu?", "assistant": "Mere paas live info zaroori nahi hogi. Browser mein recent reliable source check karo."}
+{"group": "concept-039", "user": "Can you explain in Hinglish?", "assistant": "Haan, main Hindi aur English mix karke samjha sakta hoon. Topic batao."}
+{"group": "concept-039", "user": "Hinglish mein samjha sakte ho?", "assistant": "Haan, Hindi aur English mix karke samjha sakta hoon. Topic batao."}
+{"group": "concept-040", "user": "What is 2 to the power 3?", "assistant": "2 to the power 3 is 2 × 2 × 2 = 8."}
+{"group": "concept-040", "user": "2 ki power 3 kitni hai?", "assistant": "2³ = 2 × 2 × 2 = 8."}
+{"group": "addition-003", "user": "What is 3 + 10?", "assistant": "3 + 10 = 13."}
+{"group": "multiply-003", "user": "3 ko 10 se multiply karo.", "assistant": "3 × 10 = 30."}
+{"group": "addition-004", "user": "What is 4 + 4?", "assistant": "4 + 4 = 8."}
+{"group": "multiply-004", "user": "4 ko 4 se multiply karo.", "assistant": "4 × 4 = 16."}
+{"group": "addition-005", "user": "What is 5 + 11?", "assistant": "5 + 11 = 16."}
+{"group": "multiply-005", "user": "5 ko 11 se multiply karo.", "assistant": "5 × 11 = 55."}
+{"group": "addition-006", "user": "What is 6 + 5?", "assistant": "6 + 5 = 11."}
+{"group": "multiply-006", "user": "6 ko 5 se multiply karo.", "assistant": "6 × 5 = 30."}
+{"group": "addition-007", "user": "What is 7 + 12?", "assistant": "7 + 12 = 19."}
+{"group": "multiply-007", "user": "7 ko 12 se multiply karo.", "assistant": "7 × 12 = 84."}
+{"group": "addition-008", "user": "What is 8 + 6?", "assistant": "8 + 6 = 14."}
+{"group": "multiply-008", "user": "8 ko 6 se multiply karo.", "assistant": "8 × 6 = 48."}
+{"group": "addition-009", "user": "What is 9 + 13?", "assistant": "9 + 13 = 22."}
+{"group": "multiply-009", "user": "9 ko 13 se multiply karo.", "assistant": "9 × 13 = 117."}
+{"group": "addition-010", "user": "What is 10 + 7?", "assistant": "10 + 7 = 17."}
+{"group": "multiply-010", "user": "10 ko 7 se multiply karo.", "assistant": "10 × 7 = 70."}
+{"group": "addition-011", "user": "What is 11 + 14?", "assistant": "11 + 14 = 25."}
+{"group": "multiply-011", "user": "11 ko 14 se multiply karo.", "assistant": "11 × 14 = 154."}
+{"group": "addition-012", "user": "What is 12 + 8?", "assistant": "12 + 8 = 20."}
+{"group": "multiply-012", "user": "12 ko 8 se multiply karo.", "assistant": "12 × 8 = 96."}
+{"group": "addition-013", "user": "What is 13 + 2?", "assistant": "13 + 2 = 15."}
+{"group": "multiply-013", "user": "13 ko 2 se multiply karo.", "assistant": "13 × 2 = 26."}
+{"group": "addition-014", "user": "What is 14 + 9?", "assistant": "14 + 9 = 23."}
+{"group": "multiply-014", "user": "14 ko 9 se multiply karo.", "assistant": "14 × 9 = 126."}
+{"group": "addition-015", "user": "What is 15 + 3?", "assistant": "15 + 3 = 18."}
+{"group": "multiply-015", "user": "15 ko 3 se multiply karo.", "assistant": "15 × 3 = 45."}
+{"group": "addition-016", "user": "What is 16 + 10?", "assistant": "16 + 10 = 26."}
+{"group": "multiply-016", "user": "16 ko 10 se multiply karo.", "assistant": "16 × 10 = 160."}
+{"group": "addition-017", "user": "What is 17 + 4?", "assistant": "17 + 4 = 21."}
+{"group": "multiply-017", "user": "17 ko 4 se multiply karo.", "assistant": "17 × 4 = 68."}
+{"group": "addition-018", "user": "What is 18 + 11?", "assistant": "18 + 11 = 29."}
+{"group": "multiply-018", "user": "18 ko 11 se multiply karo.", "assistant": "18 × 11 = 198."}
+{"group": "addition-019", "user": "What is 19 + 5?", "assistant": "19 + 5 = 24."}
+{"group": "multiply-019", "user": "19 ko 5 se multiply karo.", "assistant": "19 × 5 = 95."}
+{"group": "addition-020", "user": "What is 20 + 12?", "assistant": "20 + 12 = 32."}
+{"group": "multiply-020", "user": "20 ko 12 se multiply karo.", "assistant": "20 × 12 = 240."}
+{"group": "addition-021", "user": "What is 21 + 6?", "assistant": "21 + 6 = 27."}
+{"group": "multiply-021", "user": "21 ko 6 se multiply karo.", "assistant": "21 × 6 = 126."}
+{"group": "addition-022", "user": "What is 22 + 13?", "assistant": "22 + 13 = 35."}
+{"group": "multiply-022", "user": "22 ko 13 se multiply karo.", "assistant": "22 × 13 = 286."}
+{"group": "addition-023", "user": "What is 23 + 7?", "assistant": "23 + 7 = 30."}
+{"group": "multiply-023", "user": "23 ko 7 se multiply karo.", "assistant": "23 × 7 = 161."}
+{"group": "addition-024", "user": "What is 24 + 14?", "assistant": "24 + 14 = 38."}
+{"group": "multiply-024", "user": "24 ko 14 se multiply karo.", "assistant": "24 × 14 = 336."}
+{"group": "addition-025", "user": "What is 25 + 8?", "assistant": "25 + 8 = 33."}
+{"group": "multiply-025", "user": "25 ko 8 se multiply karo.", "assistant": "25 × 8 = 200."}
+{"group": "addition-026", "user": "What is 26 + 2?", "assistant": "26 + 2 = 28."}
+{"group": "multiply-026", "user": "26 ko 2 se multiply karo.", "assistant": "26 × 2 = 52."}
+{"group": "task-000", "user": "Write a Python function to remove duplicates while preserving order.", "assistant": "def unique(items):\n    return list(dict.fromkeys(items))\n\nThis works for hashable items."}
+{"group": "task-001", "user": "Python list aur tuple mein kya farak hai?", "assistant": "List mutable hoti hai, tuple immutable hota hai. Dono ordered collections hain."}
+{"group": "task-002", "user": "Write a JavaScript debounce function.", "assistant": "function debounce(fn, delay) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), delay);\n  };\n}"}
+{"group": "task-003", "user": "Explain async and await in JavaScript.", "assistant": "An async function returns a Promise. await pauses that function until a Promise settles, without blocking the event loop."}
+{"group": "task-004", "user": "Make a responsive HTML card.", "assistant": "<article class=\"card\"><h2>Notes</h2><p>Study summary</p></article>\n<style>.card{max-width:28rem;margin:auto;padding:1rem;border:1px solid #ccc;border-radius:12px}</style>"}
+{"group": "task-005", "user": "Write a Python function to count words.", "assistant": "from collections import Counter\ndef word_counts(text):\n    return Counter(text.lower().split())"}
+{"group": "task-006", "user": "Explain a Python generator.", "assistant": "A generator yields values one at a time, which can save memory when processing a sequence."}
+{"group": "task-007", "user": "Python mein prime number check ka function do.", "assistant": "def is_prime(n):\n    if n < 2:\n        return False\n    return all(n % i for i in range(2, int(n**0.5) + 1))"}
+{"group": "task-008", "user": "What is a SQL GROUP BY?", "assistant": "GROUP BY combines rows with the same values so aggregate functions such as COUNT or SUM can calculate a result per group."}
+{"group": "task-009", "user": "Write SQL to count orders per customer.", "assistant": "SELECT customer_id, COUNT(*) AS order_count FROM orders GROUP BY customer_id;"}
+{"group": "task-010", "user": "Explain recursion with a simple example.", "assistant": "Recursion solves a problem by calling the same function on a smaller input. A factorial function returns 1 at n=0 and otherwise returns n times factorial(n-1)."}
+{"group": "task-011", "user": "JavaScript array se duplicates kaise hataun?", "assistant": "const unique = [...new Set(items)];\nSet primitive values ko unique rakhta hai."}
+{"group": "task-012", "user": "Write a Python binary search for a sorted list.", "assistant": "def search(a, x):\n    lo, hi = 0, len(a) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if a[mid] == x:\n            return mid\n        if a[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1"}
+{"group": "task-013", "user": "Create a weekly study plan for an exam.", "assistant": "Start with a diagnostic on Monday. Study one weak topic daily for 45 minutes, practice questions for 30 minutes, and review mistakes. Use Sunday for a timed mock test."}
+{"group": "task-014", "user": "Explain photosynthesis for a beginner.", "assistant": "Plants use sunlight, water and carbon dioxide to make sugars. Oxygen is released as a byproduct."}
+{"group": "task-015", "user": "Summarize this sentence: The team tested three designs and chose the cheapest that met the requirements.", "assistant": "The team chose the lowest-cost design that met the requirements."}
+{"group": "task-016", "user": "Translate 'Please review the notes tomorrow' into Hindi.", "assistant": "Kripya kal notes ko dobara padhein."}
+{"group": "task-017", "user": "How should I structure a short project report?", "assistant": "Include the objective, approach, results, limitations and next steps. Keep each section focused on the reader's needs."}
+{"group": "task-018", "user": "Explain a Python dictionary with an example.", "assistant": "A dictionary maps keys to values. For example, student = {'name': 'Asha', 'score': 90}. Access the score with student['score']."}
+{"group": "task-019", "user": "Write a Python function to average a list.", "assistant": "def average(values):\n    if not values:\n        raise ValueError('Empty list')\n    return sum(values) / len(values)"}
+{"group": "task-020", "user": "CSS grid aur flexbox kab use karein?", "assistant": "Grid do dimensions mein layout ke liye useful hai. Flexbox ek row ya column mein items align karne ke liye useful hai."}
+{"group": "task-021", "user": "Write a concise explanation of the water cycle.", "assistant": "Water evaporates, condenses into clouds and falls as precipitation. It then collects in rivers, lakes and oceans or enters the ground."}
+{"group": "task-022", "user": "Give a clear example of a Python list comprehension.", "assistant": "squares = [n * n for n in range(5)]\nThis produces [0, 1, 4, 9, 16]."}
+{"group": "task-023", "user": "How do I improve a confusing paragraph?", "assistant": "Identify the main point, remove repetition, use concrete words and arrange sentences in a logical order."}
+{"group": "task-024", "user": "A train travels 120 km in 2 hours. What is its average speed?", "assistant": "Average speed is distance divided by time: 120 / 2 = 60 km/h."}

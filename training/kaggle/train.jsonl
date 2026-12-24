@@ -128,3 +128,28 @@
 {"group": "multiply-025", "user": "25 ko 8 se multiply karo.", "assistant": "25 × 8 = 200."}
 {"group": "addition-026", "user": "What is 26 + 2?", "assistant": "26 + 2 = 28."}
 {"group": "multiply-026", "user": "26 ko 2 se multiply karo.", "assistant": "26 × 2 = 52."}
+{"group": "task-000", "user": "Write a Python function to remove duplicates while preserving order.", "assistant": "def unique(items):\n    return list(dict.fromkeys(items))\n\nThis works for hashable items."}
+{"group": "task-001", "user": "Python list aur tuple mein kya farak hai?", "assistant": "List mutable hoti hai, tuple immutable hota hai. Dono ordered collections hain."}
+{"group": "task-002", "user": "Write a JavaScript debounce function.", "assistant": "function debounce(fn, delay) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), delay);\n  };\n}"}
+{"group": "task-003", "user": "Explain async and await in JavaScript.", "assistant": "An async function returns a Promise. await pauses that function until a Promise settles, without blocking the event loop."}
+{"group": "task-004", "user": "Make a responsive HTML card.", "assistant": "<article class=\"card\"><h2>Notes</h2><p>Study summary</p></article>\n<style>.card{max-width:28rem;margin:auto;padding:1rem;border:1px solid #ccc;border-radius:12px}</style>"}
+{"group": "task-005", "user": "Write a Python function to count words.", "assistant": "from collections import Counter\ndef word_counts(text):\n    return Counter(text.lower().split())"}
+{"group": "task-006", "user": "Explain a Python generator.", "assistant": "A generator yields values one at a time, which can save memory when processing a sequence."}
+{"group": "task-007", "user": "Python mein prime number check ka function do.", "assistant": "def is_prime(n):\n    if n < 2:\n        return False\n    return all(n % i for i in range(2, int(n**0.5) + 1))"}
+{"group": "task-008", "user": "What is a SQL GROUP BY?", "assistant": "GROUP BY combines rows with the same values so aggregate functions such as COUNT or SUM can calculate a result per group."}
+{"group": "task-009", "user": "Write SQL to count orders per customer.", "assistant": "SELECT customer_id, COUNT(*) AS order_count FROM orders GROUP BY customer_id;"}
+{"group": "task-010", "user": "Explain recursion with a simple example.", "assistant": "Recursion solves a problem by calling the same function on a smaller input. A factorial function returns 1 at n=0 and otherwise returns n times factorial(n-1)."}
+{"group": "task-011", "user": "JavaScript array se duplicates kaise hataun?", "assistant": "const unique = [...new Set(items)];\nSet primitive values ko unique rakhta hai."}
+{"group": "task-012", "user": "Write a Python binary search for a sorted list.", "assistant": "def search(a, x):\n    lo, hi = 0, len(a) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if a[mid] == x:\n            return mid\n        if a[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1"}
+{"group": "task-013", "user": "Create a weekly study plan for an exam.", "assistant": "Start with a diagnostic on Monday. Study one weak topic daily for 45 minutes, practice questions for 30 minutes, and review mistakes. Use Sunday for a timed mock test."}
+{"group": "task-014", "user": "Explain photosynthesis for a beginner.", "assistant": "Plants use sunlight, water and carbon dioxide to make sugars. Oxygen is released as a byproduct."}
+{"group": "task-015", "user": "Summarize this sentence: The team tested three designs and chose the cheapest that met the requirements.", "assistant": "The team chose the lowest-cost design that met the requirements."}
+{"group": "task-016", "user": "Translate 'Please review the notes tomorrow' into Hindi.", "assistant": "Kripya kal notes ko dobara padhein."}
+{"group": "task-017", "user": "How should I structure a short project report?", "assistant": "Include the objective, approach, results, limitations and next steps. Keep each section focused on the reader's needs."}
+{"group": "task-018", "user": "Explain a Python dictionary with an example.", "assistant": "A dictionary maps keys to values. For example, student = {'name': 'Asha', 'score': 90}. Access the score with student['score']."}
+{"group": "task-019", "user": "Write a Python function to average a list.", "assistant": "def average(values):\n    if not values:\n        raise ValueError('Empty list')\n    return sum(values) / len(values)"}
+{"group": "task-020", "user": "CSS grid aur flexbox kab use karein?", "assistant": "Grid do dimensions mein layout ke liye useful hai. Flexbox ek row ya column mein items align karne ke liye useful hai."}
+{"group": "task-021", "user": "Write a concise explanation of the water cycle.", "assistant": "Water evaporates, condenses into clouds and falls as precipitation. It then collects in rivers, lakes and oceans or enters the ground."}
+{"group": "task-022", "user": "Give a clear example of a Python list comprehension.", "assistant": "squares = [n * n for n in range(5)]\nThis produces [0, 1, 4, 9, 16]."}
+{"group": "task-023", "user": "How do I improve a confusing paragraph?", "assistant": "Identify the main point, remove repetition, use concrete words and arrange sentences in a logical order."}
+{"group": "task-024", "user": "A train travels 120 km in 2 hours. What is its average speed?", "assistant": "Average speed is distance divided by time: 120 / 2 = 60 km/h."}

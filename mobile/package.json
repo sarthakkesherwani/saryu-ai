@@ -9,13 +9,14 @@
     "android": "npm run prepare:native && expo run:android",
     "ios:release": "npm run prepare:native && expo run:ios --configuration Release",
     "android:release": "npm run prepare:native && expo run:android --variant release",
-    "prepare:native": "node ./node_modules/llama.rn/install/download-native-artifacts.js",
+    "prepare:native": "node ./scripts/sync-rust-glass.mjs && node ./node_modules/llama.rn/install/download-native-artifacts.js",
     "typecheck": "tsc --noEmit",
     "prebuild": "expo prebuild"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@shopify/react-native-skia": "2.14.0",
     "expo": "~58.1.5",
     "expo-blur": "~58.0.7",
     "expo-build-properties": "~58.0.12",

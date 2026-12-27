@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4faff">
+  <title>Saryu AI for mobile</title>
+  <link rel="icon" href="saryu.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><img src="saryu.svg" alt="">Saryu AI</a>
+    <a class="source" href="https://github.com/sarthakkesherwani/saryu-ai">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <div class="mark"><img src="saryu.svg" alt="Saryu waterfall mark"></div>
+    <p class="eyebrow">SARYU FOR MOBILE</p>
+    <h1>Your study and coding<br>partner, on your phone.</h1>
+    <p class="intro">Ask questions, practice with quizzes and explore code. After the first model download, Saryu works offline on your device.</p>
+    <div class="actions" aria-label="Mobile downloads">
+      <a class="button primary" href="https://github.com/sarthakkesherwani/saryu-ai/releases/download/android-latest/Saryu-AI-Android.apk">
+        <span aria-hidden="true">↓</span> Download for Android
+      </a>
+      <button class="button secondary" id="ios-install" type="button">
+        <span aria-hidden="true">↓</span> Install on iPhone
+      </button>
+    </div>
+    <p class="note">Android APK · Model download about 1.3 GB on first setup</p>
+  </main>
+  <dialog id="ios-dialog" aria-labelledby="ios-title">
+    <h2 id="ios-title">Install on iPhone</h2>
+    <p>An iPhone installation requires an Apple-signed build. A public TestFlight link is not available yet.</p>
+    <p>Developers can build and install Saryu from Xcode using an Apple signing team.</p>
+    <div class="dialog-actions">
+      <a class="button primary" href="https://github.com/sarthakkesherwani/saryu-ai/blob/main/mobile/README.md#build-the-app">View build guide</a>
+      <button class="button secondary" id="close-dialog" type="button">Close</button>
+    </div>
+  </dialog>
+  <footer>Made for learning and creating.</footer>
+</body>
+</html>

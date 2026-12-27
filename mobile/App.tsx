@@ -28,6 +28,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { GlassButton, GlassSurface } from './src/Glass';
+import { WorkspaceDock, type Workspace } from './src/WorkspaceDock';
 import {
   answer,
   ChatMessage,
@@ -37,7 +38,6 @@ import {
   ModelProgress,
 } from './src/model';
 
-type Workspace = 'Study' | 'Code';
 type StudyMode = 'Study' | 'Quiz' | 'Hints';
 type Message = ChatMessage & { id: string };
 type ModelState = 'checking' | 'missing' | 'downloading' | 'loading' | 'ready' | 'error';
@@ -510,25 +510,8 @@ function AppContent() {
                 {busy ? <ActivityIndicator size="small" color="#fff" /> : <Feather name="arrow-up" size={19} color="#fff" />}
               </GlassButton>
             </GlassSurface>
-            <View style={styles.bottomRow}>
-              <Text style={styles.privacyLine}>
-                <Feather name="lock" size={11} color="#90a0ad" />  {modelState === 'ready' ? 'Your chat stays on this phone' : 'On-device answers after setup'}
-              </Text>
-              <View style={styles.bottomTabs}>
-                {(['Study', 'Code'] as Workspace[]).map((item) => (
-                  <Pressable
-                    key={item}
-                    accessibilityRole="tab"
-                    disabled={busy}
-                    accessibilityState={{ selected: workspace === item }}
-                    onPress={() => selectWorkspace(item)}
-                    style={[styles.tab, workspace === item && styles.activeTab]}
-                  >
-                    <Feather name={item === 'Study' ? 'book-open' : 'code'} size={15} color={workspace === item ? '#2677b4' : '#8a98a3'} />
-                    <Text style={[styles.tabText, workspace === item && styles.activeTabText]}>{item}</Text>
-                  </Pressable>
-                ))}
-              </View>
+            <View style={styles.dockArea}>
+              <WorkspaceDock value={workspace} onChange={selectWorkspace} disabled={busy} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -642,13 +625,7 @@ const styles = StyleSheet.create({
   composer: { minHeight: 58, paddingLeft: 17, paddingRight: 7, paddingVertical: 6, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: 'rgba(255,255,255,0.52)' },
   input: { flex: 1, maxHeight: 116, minHeight: 43, color: '#27485e', fontSize: 14, lineHeight: 19, paddingVertical: 11, paddingRight: 8 },
   sendButton: { width: 44, height: 44, borderRadius: 17, backgroundColor: '#438dc0', marginBottom: 0 },
-  bottomRow: { minHeight: 43, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  privacyLine: { color: '#91a0ab', fontSize: 9.5 },
-  bottomTabs: { flexDirection: 'row', gap: 4 },
-  tab: { minHeight: 35, minWidth: 73, paddingHorizontal: 10, flexDirection: 'row', gap: 6, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  activeTab: { backgroundColor: 'rgba(232,244,252,0.74)' },
-  tabText: { color: '#8a98a3', fontSize: 11, fontWeight: '500' },
-  activeTabText: { color: '#367cab' },
+  dockArea: { paddingTop: 8, paddingBottom: 2 },
   toast: { position: 'absolute', bottom: 92, alignSelf: 'center', borderRadius: 14, overflow: 'hidden', paddingHorizontal: 13, paddingVertical: 8, backgroundColor: '#e9f4fb', color: '#4d6d84', fontSize: 11 },
   previewWrap: { flex: 1, paddingHorizontal: 13, paddingBottom: 7 },
   previewFrame: { flex: 1, overflow: 'hidden', borderRadius: 21, backgroundColor: '#fff', borderColor: '#e6eef4', borderWidth: 1 },

@@ -1,0 +1,42 @@
+{
+  "name": "saryu-ai-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "ios": "npm run prepare:native && expo run:ios",
+    "android": "npm run prepare:native && expo run:android",
+    "ios:release": "npm run prepare:native && expo run:ios --configuration Release",
+    "android:release": "npm run prepare:native && expo run:android --variant release",
+    "prepare:native": "node ./node_modules/llama.rn/install/download-native-artifacts.js",
+    "typecheck": "tsc --noEmit",
+    "prebuild": "expo prebuild"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "~58.1.5",
+    "expo-blur": "~58.0.7",
+    "expo-build-properties": "~58.0.12",
+    "expo-clipboard": "~58.0.4",
+    "expo-dev-client": "~58.0.23",
+    "expo-font": "~58.0.12",
+    "expo-glass-effect": "~58.0.6",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "llama.rn": "^0.13.1",
+    "punycode": "^2.3.1",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-blob-util": "^1.2.0",
+    "react-native-markdown-display": "^7.0.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-webview": "14.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

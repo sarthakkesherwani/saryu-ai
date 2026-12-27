@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Saryu AI",
+    "slug": "saryu-ai-mobile",
+    "scheme": "saryu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/saryu.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "ai.saryu.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "ai.saryu.mobile",
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "backgroundColor": "#edf7ff",
+        "foregroundImage": "./assets/saryu.png"
+      },
+      "predictiveBackGestureEnabled": true
+    },
+    "plugins": [
+      [
+        "llama.rn",
+        {
+          "enableEntitlements": true,
+          "forceCxx20": true,
+          "enableOpenCLAndHexagon": false
+        }
+      ],
+      "react-native-blob-util",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          },
+          "android": {
+            "minSdkVersion": 24
+          }
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}

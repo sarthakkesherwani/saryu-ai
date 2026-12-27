@@ -60,6 +60,10 @@ The build verifies the model, inference source and Freefall source downloads, co
 
 [Read the user guide](docs/guide.md) for shortcuts, saving files, customising the app and managing chat history.
 
+## iPhone and Android
+
+The native mobile app is in [`mobile/`](mobile/README.md). It brings the Study, Quiz, Hints and separate Code workspaces to phones, with local HTML game previews. The small Saryu model downloads once to private phone storage, then answers offline. iOS uses native liquid glass on supported versions; Android uses a matching frosted glass treatment.
+
 ## How it works
 
 Saryu runs a compact, pretrained 2B language model on your Mac through llama.cpp and Metal. The build adapts the model metadata, instructions and chat template. The original weights are unchanged. The model can make mistakes and has no live web access. Check important answers and review generated code before running it.

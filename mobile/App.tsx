@@ -18,7 +18,6 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
@@ -27,7 +26,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { GlassButton, GlassSurface } from './src/Glass';
+import { GlassButton, GlassPressable, GlassSurface } from './src/Glass';
 import { WorkspaceDock, type Workspace } from './src/WorkspaceDock';
 import {
   answer,
@@ -279,7 +278,7 @@ function AppContent() {
             <View style={styles.modeWrap}>
               <GlassSurface radius={18} style={styles.modeRail}>
                 {(['Study', 'Quiz', 'Hints'] as StudyMode[]).map((mode) => (
-                  <Pressable
+                  <GlassPressable
                     key={mode}
                     accessibilityRole="button"
                     accessibilityState={{ selected: studyMode === mode }}
@@ -287,7 +286,7 @@ function AppContent() {
                     style={[styles.modeButton, studyMode === mode && styles.modeSelected]}
                   >
                     <Text style={[styles.modeText, studyMode === mode && styles.modeTextSelected]}>{mode}</Text>
-                  </Pressable>
+                  </GlassPressable>
                 ))}
               </GlassSurface>
               <Text style={styles.offlineLabel}>
@@ -303,14 +302,14 @@ function AppContent() {
               </View>
               <GlassSurface radius={17} style={styles.codeToggle}>
                 {(['Chat', 'Preview'] as const).map((pane) => (
-                  <Pressable
+                  <GlassPressable
                     key={pane}
                     accessibilityRole="button"
                     onPress={() => pane === 'Preview' && latestHtml ? openPreview() : setCodePane(pane)}
                     style={[styles.paneButton, codePane === pane && styles.paneSelected]}
                   >
                     <Text style={[styles.paneText, codePane === pane && styles.paneTextSelected]}>{pane}</Text>
-                  </Pressable>
+                  </GlassPressable>
                 ))}
               </GlassSurface>
             </View>
@@ -381,7 +380,7 @@ function AppContent() {
                   {workspace === 'Study' && (
                     <View style={styles.starters}>
                       {starterPrompts.map((item, index) => (
-                        <Pressable
+                        <GlassPressable
                           key={item.label}
                           accessibilityRole="button"
                           onPress={() => {
@@ -395,7 +394,7 @@ function AppContent() {
                           </View>
                           <Text style={styles.starterLabel}>{item.label}</Text>
                           <Feather name="arrow-up-right" size={15} color="#7e97aa" />
-                        </Pressable>
+                        </GlassPressable>
                       ))}
                     </View>
                   )}
@@ -424,10 +423,10 @@ function AppContent() {
                             </GlassButton>
                           )}
                           {!!message.content && !busy && (
-                            <Pressable onPress={() => void copyLatest(message.content)} style={styles.copyButton}>
+                            <GlassPressable onPress={() => void copyLatest(message.content)} style={styles.copyButton}>
                               <Feather name="copy" size={13} color="#8294a2" />
                               <Text style={styles.copyText}>Copy</Text>
-                            </Pressable>
+                            </GlassPressable>
                           )}
                         </>
                       ) : (
@@ -447,7 +446,7 @@ function AppContent() {
                       <Text style={styles.modelNote}>One-time download · about 1.3 GB · stays on this phone</Text>
                     </View>
                   </View>
-                  <GlassButton onPress={() => void startDownload()} style={styles.downloadButton} glass={false}>
+                  <GlassButton onPress={() => void startDownload()} style={styles.downloadButton}>
                     <Feather name="arrow-down" size={15} color="#fff" />
                     <Text style={styles.downloadText}>{modelState === 'error' ? 'Retry download' : 'Download model'}</Text>
                   </GlassButton>
@@ -502,7 +501,6 @@ function AppContent() {
               />
               <GlassButton
                 onPress={() => void send()}
-                glass={false}
                 disabled={!draft.trim() || busy || modelState !== 'ready'}
                 style={styles.sendButton}
                 accessibilityLabel="Send message"

@@ -6,7 +6,7 @@ The first setup downloads about 1.3 GB over HTTPS, checks the model's pinned ver
 
 ## Phone design
 
-The app uses the Saryu waterfall mark and the airy blue, mint and peach colour palette from the Saryu web design. The Study and Code dock supports taps and horizontal finger dragging. Its animated lens ports the signed-distance, bevel and rim calculations from the bundled Rust Glass shader to Skia. The mobile lens samples a local blue background. The full desktop Rust Glass renderer does not have a mobile backend.
+The app uses the Saryu waterfall mark and the airy blue, mint and peach colour palette from the Saryu web design. The Study and Code dock supports taps and horizontal finger dragging. The dock and glass buttons use a clear animated lens that ports signed-distance, bevel, rim and touch lighting calculations from the bundled Rust Glass shader to Skia. Native glass or blur supplies the backdrop. The full desktop Rust Glass renderer does not have a mobile backend.
 
 The original [Rust Glass](https://github.com/MasterKPG/rust-glass) material and shaders are included in `vendor/rust-glass` with their MIT license. The mobile material constants are generated from the Rust source by `scripts/sync-rust-glass.mjs`. Other iOS controls use Apple's native liquid-glass effect on supported versions, with translucent blur as the fallback and on Android.
 

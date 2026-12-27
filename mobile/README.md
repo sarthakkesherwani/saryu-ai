@@ -34,7 +34,7 @@ These commands create a native development build because the local inference eng
 
 For a standalone build with the JavaScript bundled, run `npm run ios:release` or `npm run android:release`. Use `-- --device` to select a connected phone. Installing on an iPhone requires an Apple signing team configured in Xcode. Android's generated release build uses the development signing key for local installation. Configure a release keystore before distributing through Google Play.
 
-The GitHub Actions **Saryu Mobile Android** workflow builds and publishes a standalone APK. Once the workflow succeeds, share the [direct Android download](https://github.com/sarthakkesherwani/saryu-ai/releases/download/android-latest/Saryu-AI-Android.apk). The link points to the most recently published build. Android may ask you to allow installation from your browser. The model needs its one-time download on the phone.
+The GitHub Actions **Saryu Mobile Android** workflow builds a standalone APK. The website workflow publishes the newest available build to [the Saryu website](https://sarthakkesherwani.github.io/saryu-ai/). Share the [direct Android download](https://sarthakkesherwani.github.io/saryu-ai/Saryu-AI-Android.apk). Android may ask you to allow installation from your browser. The model needs its one-time download on the phone.
 
 ## Model and privacy
 

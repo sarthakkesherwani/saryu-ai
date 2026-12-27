@@ -1,18 +1,31 @@
 name: Publish Saryu mobile website
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths: ['site/**', '.github/workflows/site-pages.yml']
+  workflow_run:
+    workflows: ['Saryu Mobile Android']
+    types: [completed]
+
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
+
 concurrency:
   group: saryu-pages
   cancel-in-progress: true
+
 jobs:
   deploy:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -20,8 +33,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
+      - name: Collect the newest Android build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r run_id source_sha <<< "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=Saryu-AI-Android&per_page=100" --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")] | sort_by(.workflow_run.id) | last | [.workflow_run.id, .workflow_run.head_sha] | @tsv')"
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "No Android APK artifact is available yet."
+            exit 1
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name Saryu-AI-Android --dir "$RUNNER_TEMP/saryu-apk"
+          test -s "$RUNNER_TEMP/saryu-apk/Saryu-AI-Android.apk"
+          cp "$RUNNER_TEMP/saryu-apk/Saryu-AI-Android.apk" site/Saryu-AI-Android.apk
+          printf '{"source":"%s"}\n' "$source_sha" > site/build-info.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

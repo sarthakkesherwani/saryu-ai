@@ -12,8 +12,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,13 +44,3 @@ jobs:
           name: Saryu-AI-Android
           path: ${{ runner.temp }}/Saryu-AI-Android.apk
           if-no-files-found: error
-      - name: Publish Android download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          printf 'Standalone Android build from commit %s.\n\nDownload Saryu-AI-Android.apk and open it on Android. The offline model downloads on first launch.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/saryu-release-notes.md"
-          if ! gh release view android-latest >/dev/null 2>&1; then
-            gh release create android-latest --target "$GITHUB_SHA" --title 'Saryu AI Android' --notes-file "$RUNNER_TEMP/saryu-release-notes.md" --latest=false
-          fi
-          gh release upload android-latest "$RUNNER_TEMP/Saryu-AI-Android.apk" --clobber
-          gh release edit android-latest --notes-file "$RUNNER_TEMP/saryu-release-notes.md"
